@@ -335,43 +335,43 @@ export default function FindMyStyle() {
             </div>
             <span className="text-[10px] tracking-[0.14em] uppercase text-[#A9825B]" style={{ fontFamily: 'Manrope' }}>Face Profile: {activeShape}</span>
           </div>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="min-w-0">
               <h3 className="mb-3 text-lg" style={{ fontFamily: 'Manrope', fontWeight: 700 }}>Recommend Hairstyle</h3>
-              <div className="grid grid-cols-1 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 {styles.filter((s) => s.type === 'hairstyle').map((item) => (
-                  <article key={item.id} className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:shadow-md ${selected?.id === item.id ? 'border-[#A9825B]' : 'border-[#E8DDCA]'}`}>
-                    <div className="aspect-[4/3] w-full bg-[#EEE9DF]">
-                      <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                  <article key={item.id} className={`overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-md min-w-0 ${selected?.id === item.id ? 'border-[#A9825B]' : 'border-[#E8DDCA]'}`}>
+                    <div className="h-32 md:h-40 w-full bg-[#EEE9DF]">
+                      <img src={item.imageUrl} alt={item.name} className="h-32 md:h-40 w-full object-cover rounded-t-xl" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                     </div>
-                    <div className="flex flex-col gap-2 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <h4 className="text-base" style={{ fontFamily: 'Manrope', fontWeight: 700 }}>{item.name}</h4>
-                        <span className="rounded-full border border-[#A9825B]/40 px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-[#A9825B]" style={{ fontFamily: 'Manrope' }}>{item.maintenance}</span>
+                    <div className="flex flex-col gap-2 p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="text-sm" style={{ fontFamily: 'Manrope', fontWeight: 700 }}>{item.name}</h4>
+                        <span className="rounded-full border border-[#A9825B]/40 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-[#A9825B]" style={{ fontFamily: 'Manrope' }}>{item.maintenance}</span>
                       </div>
-                      <p className="text-sm text-[#77766F]" style={{ fontFamily: 'Inter' }}>{item.compatibility}</p>
-                      <button onClick={() => setSelected(item)} className={`mt-2 rounded-xl px-4 py-2 ${selected?.id === item.id ? 'bg-[#A9825B] text-white' : 'bg-[#252622] text-white'}`} style={{ fontFamily: 'Manrope', fontWeight: 600 }}>{selected?.id === item.id ? 'Selected Style' : 'Select Style'}</button>
+                      <p className="text-xs text-[#77766F]" style={{ fontFamily: 'Inter' }}>{item.compatibility}</p>
+                      <button onClick={() => setSelected(item)} className={`mt-1 rounded-lg px-3 py-1.5 text-sm ${selected?.id === item.id ? 'bg-[#A9825B] text-white' : 'bg-[#252622] text-white'}`} style={{ fontFamily: 'Manrope', fontWeight: 600 }}>{selected?.id === item.id ? 'Selected Style' : 'Select Style'}</button>
                     </div>
                   </article>
                 ))}
                 {styles.filter((s) => s.type === 'hairstyle').length === 0 && <p className="text-sm text-[#77766F]" style={{ fontFamily: 'Inter' }}>No hairstyle matches for this face shape.</p>}
               </div>
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="mb-3 text-lg" style={{ fontFamily: 'Manrope', fontWeight: 700 }}>Recommend Beard</h3>
-              <div className="grid grid-cols-1 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 {styles.filter((s) => s.type === 'beard').map((item) => (
-                  <article key={item.id} className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:shadow-md ${selected?.id === item.id ? 'border-[#A9825B]' : 'border-[#E8DDCA]'}`}>
-                    <div className="aspect-[4/3] w-full bg-[#EEE9DF]">
-                      <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                  <article key={item.id} className={`overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-md min-w-0 ${selected?.id === item.id ? 'border-[#A9825B]' : 'border-[#E8DDCA]'}`}>
+                    <div className="h-32 md:h-40 w-full bg-[#EEE9DF]">
+                      <img src={item.imageUrl} alt={item.name} className="h-32 md:h-40 w-full object-cover rounded-t-xl" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                     </div>
-                    <div className="flex flex-col gap-2 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <h4 className="text-base" style={{ fontFamily: 'Manrope', fontWeight: 700 }}>{item.name}</h4>
-                        <span className="rounded-full border border-[#A9825B]/40 px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-[#A9825B]" style={{ fontFamily: 'Manrope' }}>{item.maintenance}</span>
+                    <div className="flex flex-col gap-2 p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="text-sm" style={{ fontFamily: 'Manrope', fontWeight: 700 }}>{item.name}</h4>
+                        <span className="rounded-full border border-[#A9825B]/40 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-[#A9825B]" style={{ fontFamily: 'Manrope' }}>{item.maintenance}</span>
                       </div>
-                      <p className="text-sm text-[#77766F]" style={{ fontFamily: 'Inter' }}>{item.compatibility}</p>
-                      <button onClick={() => setSelected(item)} className={`mt-2 rounded-xl px-4 py-2 ${selected?.id === item.id ? 'bg-[#A9825B] text-white' : 'bg-[#252622] text-white'}`} style={{ fontFamily: 'Manrope', fontWeight: 600 }}>{selected?.id === item.id ? 'Selected Style' : 'Select Style'}</button>
+                      <p className="text-xs text-[#77766F]" style={{ fontFamily: 'Inter' }}>{item.compatibility}</p>
+                      <button onClick={() => setSelected(item)} className={`mt-1 rounded-lg px-3 py-1.5 text-sm ${selected?.id === item.id ? 'bg-[#A9825B] text-white' : 'bg-[#252622] text-white'}`} style={{ fontFamily: 'Manrope', fontWeight: 600 }}>{selected?.id === item.id ? 'Selected Style' : 'Select Style'}</button>
                     </div>
                   </article>
                 ))}
