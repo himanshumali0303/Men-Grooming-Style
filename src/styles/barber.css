@@ -1,0 +1,37 @@
+@import './tokens.css';
+
+.barber-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--forme-border);
+  background: var(--forme-white);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  box-shadow: var(--shadow-soft);
+}
+
+.barber-text {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--font-sans);
+  line-height: 1.8;
+}
+
+@media print {
+  .site-header,
+  .site-footer,
+  .skip-link {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+  }
+
+  .barber-card {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+}
