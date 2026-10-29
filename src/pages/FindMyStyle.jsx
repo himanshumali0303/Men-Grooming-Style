@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useFavorites } from '../hooks/useFavorites.js'
 import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
+import { classifyFaceShapeFromLandmarks } from '../utils/faceShapeClassifier.js'
+import '../styles/FindMyStyle.css'
 
 const faceShapes = [
   { id: 'oval', name: 'Oval', desc: 'Balanced proportions' },
@@ -8,6 +10,7 @@ const faceShapes = [
   { id: 'square', name: 'Square', desc: 'Strong jawline' },
   { id: 'heart', name: 'Heart', desc: 'Wider forehead' },
   { id: 'diamond', name: 'Diamond', desc: 'Defined cheekbones' },
+  { id: 'oblong', name: 'Oblong', desc: 'Longer proportions' },
 ]
 
 const hairstyles = [
@@ -34,29 +37,7 @@ function FaceIcon({ shape }) {
 }
 
 function classifyFaceShape(landmarks) {
-  if (!landmarks || landmarks.length < 478) return null
-  const p = (i) => landmarks[i]
-  const dist = (a, b) => {
-    const dx = a.x - b.x
-    const dy = a.y - b.y
-    const dz = (a.z || 0) - (b.z || 0)
-    return Math.sqrt(dx*dx + dy*dy + dz*dz)
-  }
-  const foreheadWidth = dist(p(103), p(332))
-  const cheekboneWidth = dist(p(123), p(352))
-  const jawWidth = dist(p(172), p(397))
-  const faceHeight = dist(p(10), p(152))
-  if (faceHeight === 0) return null
-  const heightWidth = faceHeight / Math.max(cheekboneWidth, 1e-6)
-  const jawToCheek = jawWidth / Math.max(cheekboneWidth, 1e-6)
-  const foreheadToCheek = foreheadWidth / Math.max(cheekboneWidth, 1e-6)
-  if (heightWidth > 1.5 && jawToCheek > 0.9 && foreheadToCheek > 0.9) return 'oval'
-  if (heightWidth < 1.35 && jawToCheek > 0.95) return 'round'
-  if (jawToCheek > 0.95 && foreheadToCheek > 0.9 && heightWidth > 1.25 && heightWidth < 1.6) return 'square'
-  if (foreheadToCheek > 0.95 && jawToCheek < 0.8) return 'heart'
-  if (cheekboneWidth > foreheadWidth * 1.05 && cheekboneWidth > jawWidth * 1.05) return 'diamond'
-  if (heightWidth > 1.4) return 'oval'
-  return 'oval'
+  return classifyFaceShapeFromLandmarks(landmarks)
 }
 
 export default function FindMyStyle() {
@@ -82,12 +63,15 @@ export default function FindMyStyle() {
       try {
         const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm')
         const landmarker = await FaceLandmarker.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU' },
+          baseOptions: { modelAssetPath: '/models/face_landmarker.task', delegate: 'GPU' },
           runningMode: 'IMAGE',
-          numFaces: 1,
+          numFaces: 2,
         })
         if (mounted) landmarkerRef.current = landmarker
-      } catch {}
+        setDetectMsg('Face detection ready.')
+      } catch (e) {
+        setDetectMsg('Model loading failed. Use manual face shape selection or retry.')
+      }
     })()
     return () => {
       mounted = false
@@ -100,32 +84,41 @@ export default function FindMyStyle() {
   }, [])
 
   const runDetection = async (imgEl) => {
-    if (!landmarkerRef.current || !imgEl) return
+    if (!landmarkerRef.current || !imgEl) {
+      setDetectMsg('Face detection not ready. Try again or select manually.')
+      return
+    }
     setDetecting(true)
-    setDetectMsg('Detecting face...')
+    setDetectMsg('Analyzing image...')
     try {
+      if (imgEl.complete === false) {
+        await new Promise((resolve) => {
+          imgEl.onload = resolve
+          setTimeout(resolve, 1500)
+        })
+      }
       const res = landmarkerRef.current.detect(imgEl)
       const faces = res?.faceLandmarks || []
       if (faces.length === 0) {
-        setDetectMsg('No face found. Choose your face shape manually.')
+        setDetectMsg('No face found. Please upload a photo with one clearly visible face or select manually.')
         setDetecting(false)
         return
       }
       if (faces.length > 1) {
-        setDetectMsg('Multiple faces found. Choose your face shape manually.')
+        setDetectMsg('Multiple faces found. Please upload a photo containing one clearly visible face.')
         setDetecting(false)
         return
       }
       const shape = classifyFaceShape(faces[0])
-      if (shape) {
+      if (shape && ['oval', 'round', 'square', 'heart', 'diamond', 'oblong'].includes(shape)) {
         setActiveShape(shape)
         setSelected(null)
-        setDetectMsg(`Detected face shape: ${shape.charAt(0).toUpperCase() + shape.slice(1)}`)
+        setDetectMsg(`Detected face shape (estimate): ${shape.charAt(0).toUpperCase() + shape.slice(1)}. Recommendations updated.`)
       } else {
-        setDetectMsg('Face detected but classification uncertain. Choose manually.')
+        setDetectMsg('Face detected but shape estimate uncertain. Use manual selection or try another photo.')
       }
     } catch {
-      setDetectMsg('Detection failed. Choose your face shape manually.')
+      setDetectMsg('Detection failed. Retry or select your face shape manually.')
     }
     setDetecting(false)
   }
@@ -141,18 +134,20 @@ export default function FindMyStyle() {
   }
   const onFile = (e) => {
     setFileError('')
-    setDetectMsg('')
+    setDetectMsg('Loading image...')
     setSelected(null)
     const f = e.target.files?.[0]
     if (!f) return
     const ok = ['image/jpeg', 'image/png', 'image/webp'].includes(f.type)
     if (!ok) {
       setFileError('Please upload a JPG, PNG, or WebP image.')
+      setDetectMsg('')
       e.target.value = ''
       return
     }
     if (f.size > 5 * 1024 * 1024) {
       setFileError('File too large. Please use an image under 5MB.')
+      setDetectMsg('')
       e.target.value = ''
       return
     }
@@ -160,8 +155,14 @@ export default function FindMyStyle() {
     setPreview(URL.createObjectURL(f))
     e.target.value = ''
     setTimeout(() => {
-      if (imgRef.current) runDetection(imgRef.current)
-    }, 50)
+      if (imgRef.current) {
+        if (imgRef.current.complete) {
+          runDetection(imgRef.current)
+        } else {
+          imgRef.current.onload = () => runDetection(imgRef.current)
+        }
+      }
+    }, 60)
   }
   const openCamera = async () => {
     setCameraError('')
@@ -197,13 +198,20 @@ export default function FindMyStyle() {
     canvas.toBlob((blob) => {
       if (!blob) return
       setSelected(null)
+      setDetectMsg('Processing captured photo...')
       if (preview && preview.startsWith('blob:')) URL.revokeObjectURL(preview)
       const url = URL.createObjectURL(blob)
       setPreview(url)
       closeCamera()
       setTimeout(() => {
-        if (imgRef.current) runDetection(imgRef.current)
-      }, 50)
+        if (imgRef.current) {
+          if (imgRef.current.complete) {
+            runDetection(imgRef.current)
+          } else {
+            imgRef.current.onload = () => runDetection(imgRef.current)
+          }
+        }
+      }, 60)
     }, 'image/jpeg', 0.9)
   }
   const clearPhoto = () => {
@@ -237,7 +245,7 @@ export default function FindMyStyle() {
   const saved = selected ? isFavorite(selected.id, selected.type) : false
 
   return (
-    <main className="bg-[#F7F5F0] min-h-screen text-[#252622]">
+   <main className="sml-dark min-h-screen">
       <section id="find-my-style" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <header className="mb-8 flex flex-col gap-3">
           <span className="text-[10px] tracking-[0.14em] uppercase text-[#77766F]" style={{ fontFamily: 'Manrope' }}>STYLEMYLOOK — PERSONAL GROOMING CONSULTATION</span>
@@ -304,7 +312,7 @@ export default function FindMyStyle() {
                 {cameraOpen ? (
                   <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
                 ) : preview ? (
-                  <img ref={imgRef} src={preview} alt="Profile preview" className="h-full w-full object-cover" onLoad={() => { if (imgRef.current) runDetection(imgRef.current) }} />
+                  <img ref={imgRef} src={preview} alt="Profile preview" className="h-full w-full object-cover"  />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-center text-xs text-[#77766F]" style={{ fontFamily: 'Inter' }}>Upload or capture photo</div>
                 )}
@@ -331,9 +339,9 @@ export default function FindMyStyle() {
             <div>
               <span className="text-[10px] tracking-[0.14em] uppercase text-[#77766F]" style={{ fontFamily: 'Manrope' }}>STEP 3</span>
               <h2 className="mt-1 text-xl sm:text-2xl" style={{ fontFamily: 'Manrope', fontWeight: 700 }}>Personalized Recommendations</h2>
-              <p className="text-sm text-[#77766F]" style={{ fontFamily: 'Inter' }}>Hairstyles and beards filtered by your active face shape.</p>
+              <p className="text-sm text-[#77766F]" style={{ fontFamily: 'Inter' }}>{detectMsg && detectMsg.includes('Detected') ? 'Recommendations based on detected face shape.' : 'Hairstyles and beards filtered by your active face shape.'}</p>
             </div>
-            <span className="text-[10px] tracking-[0.14em] uppercase text-[#A9825B]" style={{ fontFamily: 'Manrope' }}>Face Profile: {activeShape}</span>
+            <span className="text-[10px] tracking-[0.14em] uppercase text-[#A9825B]" style={{ fontFamily: 'Manrope' }}>Active Face Shape: {activeShape}</span>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="min-w-0">
