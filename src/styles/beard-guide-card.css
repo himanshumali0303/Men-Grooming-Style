@@ -1,0 +1,9 @@
+.beard-guide-card .bgc-instruction:last-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 768px) {
+  .beard-guide-card .bgc-instruction:last-child {
+    grid-column: auto;
+  }
+}

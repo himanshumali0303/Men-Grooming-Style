@@ -20,12 +20,16 @@ export function useFavorites() {
   }
 
   const toggle = (item) => {
-    const exists = favorites.find((f) => f.id === item.id && f.type === item.type)
-    if (exists) {
-      save(favorites.filter((f) => !(f.id === item.id && f.type === item.type)))
-    } else {
-      save([...favorites, item])
-    }
+    setFavorites((current) => {
+      const exists = current.find((f) => f.id === item.id && f.type === item.type)
+      const next = exists
+        ? current.filter((f) => !(f.id === item.id && f.type === item.type))
+        : [...current, item]
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next))
+      } catch {}
+      return next
+    })
   }
 
   const isFavorite = (id, type) => favorites.some((f) => f.id === id && f.type === type)
