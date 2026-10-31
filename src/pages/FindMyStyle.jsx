@@ -1,14 +1,30 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createFaceLandmarker } from "../utils/faceLandmarker.js";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useFavorites } from "../hooks/useFavorites.js";
-import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 import { classifyFaceShapeFromLandmarks } from "../utils/faceShapeClassifier.js";
 import BarberGuideCard from "../components/BarberGuideCard.jsx";
 import BeardGuideCard from "../components/BeardGuideCard.jsx";
 import { beardRecommendations } from "../data/beardRecommendations.js";
 import { hairstyleRecommendations } from "../data/hairstyleRecommendations.js";
-import { Camera, Image as ImageIcon, ShieldCheck, Upload, X } from "lucide-react";
+import {
+  Bookmark,
+  Camera,
+  Check,
+  ClipboardList,
+  Image as ImageIcon,
+  ScanFace,
+  Scissors,
+  ShieldCheck,
+  Upload,
+  X,
+} from "lucide-react";
 import "../styles/FindMyStyle.css";
-
 
 const faceShapes = [
   {
@@ -56,11 +72,16 @@ function FaceIcon({ shape }) {
 
   const fallbackShapes = {
     oval: "M50 8 C25 8 20 29 23 51 C26 76 38 91 50 91 C62 91 74 76 77 51 C80 29 75 8 50 8Z",
-    round: "M50 10 C25 10 13 29 13 50 C13 74 29 90 50 90 C71 90 87 74 87 50 C87 29 75 10 50 10Z",
-    square: "M29 10 L71 10 C82 10 88 19 88 32 L84 68 C82 82 68 90 50 90 C32 90 18 82 16 68 L12 32 C12 19 18 10 29 10Z",
-    heart: "M50 90 C39 77 15 55 15 33 C15 13 39 5 50 25 C61 5 85 13 85 33 C85 55 61 77 50 90Z",
-    diamond: "M50 7 C65 7 82 28 84 47 C82 66 65 87 50 93 C35 87 18 66 16 47 C18 28 35 7 50 7Z",
-    oblong: "M50 5 C27 5 25 29 27 51 C29 78 38 95 50 95 C62 95 71 78 73 51 C75 29 73 5 50 5Z",
+    round:
+      "M50 10 C25 10 13 29 13 50 C13 74 29 90 50 90 C71 90 87 74 87 50 C87 29 75 10 50 10Z",
+    square:
+      "M29 10 L71 10 C82 10 88 19 88 32 L84 68 C82 82 68 90 50 90 C32 90 18 82 16 68 L12 32 C12 19 18 10 29 10Z",
+    heart:
+      "M50 90 C39 77 15 55 15 33 C15 13 39 5 50 25 C61 5 85 13 85 33 C85 55 61 77 50 90Z",
+    diamond:
+      "M50 7 C65 7 82 28 84 47 C82 66 65 87 50 93 C35 87 18 66 16 47 C18 28 35 7 50 7Z",
+    oblong:
+      "M50 5 C27 5 25 29 27 51 C29 78 38 95 50 95 C62 95 71 78 73 51 C75 29 73 5 50 5Z",
   };
 
   return (
@@ -99,7 +120,9 @@ function FaceIcon({ shape }) {
 }
 
 function classifyFaceShape(landmarks) {
-  return classifyFaceShapeFromLandmarks(landmarks);
+  const shape = classifyFaceShapeFromLandmarks(landmarks);
+
+  return typeof shape === "string" ? shape.toLowerCase() : null;
 }
 
 function formatProducts(value) {
@@ -107,105 +130,145 @@ function formatProducts(value) {
   return value;
 }
 
-function UploadImagesCard({ onSelect, variant = "card" }) {
-  const isPreview = variant === "preview";
-
+function UploadPhotoControl({ onSelect }) {
   return (
-    <div
-      className={`step2-action-card step2-upload-card ${isPreview ? "step2-upload-card--preview" : ""}`}
-    >
-      <div className="step2-action-content">
-        <span
-          className={`step2-icon-tile ${isPreview ? "step2-icon-tile--preview" : ""}`}
-        >
-          <ImageIcon
-            size={isPreview ? 32 : 25}
-            strokeWidth={1.6}
-            aria-hidden="true"
-          />
-        </span>
-        <div className="step2-action-copy">
-          <h3
-            className={`step2-action-title ${isPreview ? "step2-action-title--preview" : ""}`}
-          >
-            Upload Images
-          </h3>
-          <p className="step2-action-hint">PNG, JPG, GIF up to 4MB</p>
-        </div>
-        <button
-          type="button"
-          onClick={onSelect}
-          className="step2-btn step2-btn-primary"
-        >
-          <Upload size={16} aria-hidden="true" />
-          <span>Select Images</span>
-        </button>
-      </div>
-    </div>
+    <button type="button" onClick={onSelect} className="step2-control-card">
+      <span className="step2-control-icon">
+        <ImageIcon size={22} strokeWidth={1.7} aria-hidden="true" />
+      </span>
+      <span className="step2-control-copy">
+        <strong>Upload Photo</strong>
+        <small>PNG, JPG, GIF up to 4MB</small>
+      </span>
+      <Upload size={16} aria-hidden="true" className="step2-control-arrow" />
+    </button>
   );
 }
 
-function CameraCard({ onOpen, active }) {
+function CameraControl({ onOpen, active }) {
   return (
-    <div className="step2-action-card step2-camera-card">
-      <div className="step2-action-content">
-        <span className="step2-icon-tile">
-          <Camera size={25} strokeWidth={1.6} aria-hidden="true" />
-        </span>
-        <div className="step2-action-copy">
-          <h3 className="step2-action-title">Open Camera</h3>
-          <p className="step2-action-hint">
-            Capture a photo using your camera
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onOpen}
-          disabled={active}
-          className="step2-btn step2-btn-primary"
-        >
-          <Camera size={16} aria-hidden="true" />
-          <span>Open Camera</span>
-        </button>
+    <button
+      type="button"
+      onClick={onOpen}
+      disabled={active}
+      className="step2-control-card"
+    >
+      <span className="step2-control-icon">
+        <Camera size={22} strokeWidth={1.7} aria-hidden="true" />
+      </span>
+      <span className="step2-control-copy">
+        <strong>Open Camera</strong>
+        <small>Capture a photo live</small>
+      </span>
+      <Camera size={16} aria-hidden="true" className="step2-control-arrow" />
+    </button>
+  );
+}
+
+function formatMaintenanceBadge(value) {
+  const level = String(value || "")
+    .trim()
+    .split(/\s+/)[0]
+    .toUpperCase();
+  return level === "MEDIUM" ? "MID" : level;
+}
+
+function resolveStyleImageSrc(path) {
+  if (!path) return "";
+  return path.startsWith("/assets/")
+    ? path.replace("/assets/", "/assest/")
+    : path;
+}
+
+function StyleCardImage({ item }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!item.imageUrl || failed) {
+    return (
+      <span className="style-card-image-fallback">
+        Reference image unavailable
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={resolveStyleImageSrc(item.imageUrl)}
+      alt={item.name}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+function StyleCard({
+  item,
+  active = false,
+  onSelect,
+  variant = "grid",
+  cardRef,
+}) {
+  const isBeard = item.type === "beard";
+  const maintenanceLabel = isBeard
+    ? item.maintenance
+    : formatMaintenanceBadge(item.maintenance);
+
+  return (
+    <article
+      ref={cardRef}
+      data-style-card
+      className={`style-card style-card--${variant}${active ? " is-active" : ""}`}
+    >
+      <div className="style-card-media">
+        <StyleCardImage item={item} />
       </div>
-    </div>
+      <div className="style-card-body">
+        <div className="style-card-heading">
+          <h4>{item.name}</h4>
+          <span className="style-card-badge">{maintenanceLabel}</span>
+        </div>
+        <p className="style-card-desc">{item.compatibility}</p>
+        {variant === "grid" ? (
+          <button
+            type="button"
+            onClick={(event) => onSelect(item, event)}
+            aria-pressed={active}
+            className={`style-select-btn${active ? " is-selected" : ""}`}
+          >
+            {active
+              ? isBeard
+                ? "Selected Beard"
+                : "Selected Style"
+              : isBeard
+                ? "Select Beard"
+                : "Select Style"}
+          </button>
+        ) : (
+          <span className="style-selected-label">
+            <Check size={15} aria-hidden="true" />
+            Selected style
+          </span>
+        )}
+      </div>
+    </article>
   );
 }
 
 function buildFavoritePayload(item, faceShape) {
+  const faceShapeWhy =
+    typeof item.faceShapeWhy === "object"
+      ? item.faceShapeWhy?.[faceShape] || item.whyItSuits || ""
+      : item.faceShapeWhy || item.whyItSuits || "";
   const faceShapeAdvice =
-    typeof item.faceShapeAdvice === "string"
-      ? item.faceShapeAdvice
-      : item.faceShapeAdvice?.[faceShape] || "";
+    typeof item.faceShapeAdvice === "object"
+      ? item.faceShapeAdvice?.[faceShape] || ""
+      : item.faceShapeAdvice || "";
 
   return {
-    id: item.id,
-    type: item.type,
-    name: item.name,
+    ...item,
     faceShape,
-    imageUrl: item.imageUrl || null,
-    category: item.category || "",
-    description: item.description || "",
-    compatibility: item.compatibility || "",
-    maintenance: item.maintenance || "",
-    hairLength: item.hairLength || "",
-    beardLength: item.beardLength || "",
-    hairDensity: item.hairDensity || "",
-    beardDensity: item.beardDensity || "",
-    textureCompatibility: item.textureCompatibility || "",
-    hairTypes: item.hairTypes || [],
-    beardTypes: item.beardTypes || [],
-    cheekCoverage: item.cheekCoverage || "",
-    growthNote: item.growthNote || "",
-    trimmingFrequency: item.trimmingFrequency || item.upkeep || "",
-    recommendedLengths: item.recommendedLengths || {},
-    faceShapeWhy: item.faceShapeWhy?.[faceShape] || item.whyItSuits || "",
-    faceShapeAdvice,
-    whyItSuits: item.whyItSuits || "",
-    barberInstructions: item.barberInstructions || {},
-    products: item.products || [],
-    stylingTips: item.stylingTips || "",
-    groomingTips: item.groomingTips || [],
+    savedFaceShapeWhy: faceShapeWhy,
+    savedFaceShapeAdvice: faceShapeAdvice,
     savedAt: new Date().toISOString(),
   };
 }
@@ -217,6 +280,9 @@ export default function FindMyStyle() {
   const streamRef = useRef(null);
   const imgRef = useRef(null);
   const landmarkerRef = useRef(null);
+  const hairStageRef = useRef(null);
+  const beardStageRef = useRef(null);
+  const flightRef = useRef(null);
   const [activeShape, setActiveShape] = useState("oval");
   const [preview, setPreview] = useState(null);
   const [previewError, setPreviewError] = useState(false);
@@ -236,7 +302,8 @@ export default function FindMyStyle() {
       if (current.faceShapes.includes(shape)) return current;
       return (
         hairstyles.find(
-          (style) => style.name === current.name && style.faceShapes.includes(shape),
+          (style) =>
+            style.name === current.name && style.faceShapes.includes(shape),
         ) || null
       );
     };
@@ -245,7 +312,8 @@ export default function FindMyStyle() {
       if (current.faceShapes.includes(shape)) return current;
       return (
         beardRecommendations.find(
-          (beard) => beard.name === current.name && beard.faceShapes.includes(shape),
+          (beard) =>
+            beard.name === current.name && beard.faceShapes.includes(shape),
         ) || null
       );
     };
@@ -277,34 +345,49 @@ export default function FindMyStyle() {
 
   useEffect(() => {
     let mounted = true;
-    (async () => {
+
+    const initializeFaceLandmarker = async () => {
       try {
-        const vision = await FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm",
-        );
-        const landmarker = await FaceLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: "/models/face_landmarker.task",
-            delegate: "GPU",
-          },
-          runningMode: "IMAGE",
-          numFaces: 2,
-        });
-        if (mounted) landmarkerRef.current = landmarker;
+        setDetectMsg("Loading face detection model...");
+
+        const detector = await createFaceLandmarker();
+
+        if (!mounted) {
+          detector.close();
+          return;
+        }
+
+        landmarkerRef.current = detector;
         setDetectMsg("Face detection ready.");
-      } catch (e) {
-        setDetectMsg(
-          "Model loading failed. Use manual face shape selection or retry.",
-        );
+      } catch (error) {
+        console.error("Face detector initialization failed:", error);
+
+        if (mounted) {
+          setDetectMsg(
+            "Model loading failed. Use manual face shape selection or retry.",
+          );
+        }
       }
-    })();
+    };
+
+    initializeFaceLandmarker();
+
     return () => {
       mounted = false;
+
+      if (landmarkerRef.current) {
+        landmarkerRef.current.close();
+        landmarkerRef.current = null;
+      }
+
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
       }
-      if (preview && preview.startsWith("blob:")) URL.revokeObjectURL(preview);
+
+      if (preview && preview.startsWith("blob:")) {
+        URL.revokeObjectURL(preview);
+      }
     };
   }, []);
 
@@ -313,32 +396,35 @@ export default function FindMyStyle() {
       setDetectMsg("Face detection not ready. Try again or select manually.");
       return;
     }
+
     setDetecting(true);
     setDetectMsg("Analyzing image...");
+
     try {
       if (imgEl.complete === false) {
-        await new Promise((resolve) => {
+        await new Promise((resolve, reject) => {
           imgEl.onload = resolve;
-          setTimeout(resolve, 1500);
+          imgEl.onerror = reject;
         });
       }
-      const res = landmarkerRef.current.detect(imgEl);
-      const faces = res?.faceLandmarks || [];
-      if (faces.length === 0) {
-        setDetectMsg(
-          "No face found. Please upload a photo with one clearly visible face or select manually.",
-        );
-        setDetecting(false);
+
+      const result = landmarkerRef.current.detect(imgEl);
+      const landmarks = result.faceLandmarks || [];
+
+      if (landmarks.length === 0) {
+        setDetectMsg("No face detected. Try another clear front-facing photo.");
         return;
       }
-      if (faces.length > 1) {
+
+      if (landmarks.length > 1) {
         setDetectMsg(
-          "Multiple faces found. Please upload a photo containing one clearly visible face.",
+          "Multiple faces detected. Please use a photo with one face.",
         );
-        setDetecting(false);
         return;
       }
-      const shape = classifyFaceShape(faces[0]);
+
+      const shape = classifyFaceShape(landmarks[0]);
+
       if (
         shape &&
         ["oval", "round", "square", "heart", "diamond", "oblong"].includes(
@@ -347,19 +433,23 @@ export default function FindMyStyle() {
       ) {
         applyFaceShape(shape);
         setDetectMsg(
-          `Detected face shape (estimate): ${shape.charAt(0).toUpperCase() + shape.slice(1)}. Recommendations updated.`,
+          `Detected face shape (estimate): ${
+            shape.charAt(0).toUpperCase() + shape.slice(1)
+          }`,
         );
       } else {
         setDetectMsg(
-          "Face detected but shape estimate uncertain. Use manual selection or try another photo.",
+          "Face detected, but the shape estimate is uncertain. Please select manually.",
         );
       }
-    } catch {
+    } catch (error) {
+      console.error("Face detection failed:", error);
       setDetectMsg(
         "Detection failed. Retry or select your face shape manually.",
       );
+    } finally {
+      setDetecting(false);
     }
-    setDetecting(false);
   };
 
   const styles = useMemo(
@@ -493,6 +583,73 @@ export default function FindMyStyle() {
     setDetectMsg("");
   };
 
+  const selectStyle = (item, event) => {
+    const card = event.currentTarget.closest("[data-style-card]");
+    if (card) {
+      flightRef.current = {
+        type: item.type,
+        rect: card.getBoundingClientRect(),
+      };
+    }
+    setSelected(item);
+    if (item.type === "beard") {
+      setSelectedBeard(item);
+    } else {
+      setSelectedHairstyle(item);
+    }
+  };
+
+  useLayoutEffect(() => {
+    const flight = flightRef.current;
+    if (!flight) return;
+
+    const node =
+      flight.type === "beard" ? beardStageRef.current : hairStageRef.current;
+    flightRef.current = null;
+    if (!node) return;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    const scrollToStage = () => {
+      requestAnimationFrame(() => {
+        const target = node.closest(".selected-guide-block") || node;
+        target.scrollIntoView({
+          behavior: reducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    };
+
+    if (!reducedMotion && typeof node.animate === "function") {
+      const last = node.getBoundingClientRect();
+      const deltaX = flight.rect.left - last.left;
+      const deltaY = flight.rect.top - last.top;
+      const scaleX = flight.rect.width / last.width;
+      const scaleY = flight.rect.height / last.height;
+      const animation = node.animate(
+        [
+          {
+            transform: `translate(${deltaX}px, ${deltaY}px) scale(${scaleX}, ${scaleY})`,
+            transformOrigin: "top left",
+          },
+          { transform: "none", transformOrigin: "top left" },
+        ],
+        {
+          duration: 640,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        },
+      );
+      animation.onfinish = () => {
+        animation.cancel();
+        scrollToStage();
+      };
+    } else {
+      scrollToStage();
+    }
+  }, [selectedHairstyle, selectedBeard]);
+
   const downloadGuide = () => {
     if (!selected) return;
     const w = window.open("", "_blank", "width=900,height=700");
@@ -523,6 +680,9 @@ export default function FindMyStyle() {
     } catch {}
   };
   const saved = selected ? isFavorite(selected.id, selected.type) : false;
+  const activeShapeLabel =
+    faceShapes.find((shape) => shape.id === activeShape)?.name ||
+    "Not detected yet";
 
   return (
     <main className="sml-dark min-h-screen">
@@ -551,107 +711,122 @@ export default function FindMyStyle() {
             camera, personalized styles, barber guide, save and print.
           </p>
         </header>
-        <div className="mb-8 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {["Face Shape", "Photo", "Styles", "Barber Guide", "Save Guide"].map(
-            (step, idx) => (
-              <div
-                key={step}
-                className="rounded-xl border border-[#E8DDCA] bg-white px-3 py-2 text-center"
-              >
-                <div
-                  className="text-[10px] tracking-[0.14em] uppercase text-[#77766F]"
-                  style={{ fontFamily: "Manrope" }}
-                >
-                  Step {idx + 1}
-                </div>
-                <div
-                  className="text-sm"
-                  style={{ fontFamily: "Manrope", fontWeight: 600 }}
-                >
-                  {step}
-                </div>
-              </div>
-            ),
-          )}
-        </div>
-
-      <section className="mb-8">
-  <div className="mb-4 flex items-center justify-between">
-    <h2
-      className="text-xl sm:text-2xl"
-      style={{ fontFamily: "Manrope", fontWeight: 700 }}
-    >
-      Step 1 — Face Geometry Selection
-    </h2>
-
-    <span
-      className="text-[10px] tracking-[0.14em] uppercase text-[#77766F]"
-      style={{ fontFamily: "Manrope" }}
-    >
-      Default: Oval
-    </span>
-  </div>
-
-  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-    {faceShapes.map((shape) => {
-      const active = activeShape === shape.id;
-
-      return (
-        <button
-          key={shape.id}
-          type="button"
-          onClick={() => applyFaceShape(shape.id)}
-          aria-pressed={active}
-          className={`face-shape-card ${active ? "active" : ""}`}
-        >
-          <div className="face-shape-icon">
-            <FaceIcon shape={shape} />
-          </div>
-
-          <div className="face-shape-info">
-            <p
-              className="text-sm"
-              style={{ fontFamily: "Manrope", fontWeight: 600 }}
-            >
-              {shape.name}
-            </p>
-
-            <p
-              className="text-xs text-[#77766F]"
-              style={{ fontFamily: "Inter" }}
-            >
-              {shape.desc}
+        <section className="how-it-works" aria-labelledby="how-it-works-title">
+          <div className="how-it-works-head">
+            <span className="how-it-works-eyebrow">Your Consultation</span>
+            <h2 id="how-it-works-title">How It Works</h2>
+            <p>
+              Four simple steps from face shape to a shareable barber guide.
             </p>
           </div>
-        </button>
-      );
-    })}
-  </div>
-</section>
+          <ol className="how-it-works-steps">
+            {[
+              {
+                title: "Face Shape OR Photo",
+                text: "Choose your shape manually or let a photo estimate it.",
+                icon: ScanFace,
+              },
+              {
+                title: "Choose Styles",
+                text: "Browse hairstyles and beards matched to your shape.",
+                icon: Scissors,
+              },
+              {
+                title: "Barber Guide",
+                text: "Review the full cut, lengths, and barber instructions.",
+                icon: ClipboardList,
+              },
+              {
+                title: "Save Guide",
+                text: "Keep your guide in My Guides or download it for later.",
+                icon: Bookmark,
+              },
+            ].map((step, idx) => {
+              const Icon = step.icon;
+              return (
+                <li className="how-step" key={step.title}>
+                  <div className="how-step-top">
+                    <span className="how-step-icon">
+                      <Icon size={18} aria-hidden="true" />
+                    </span>
+                    <span className="how-step-number">Step {idx + 1}</span>
+                  </div>
+                  <h3>{step.title}</h3>
+                  <p>{step.text}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <section className="mb-8">
+          <div className="mb-4 flex items-center justify-between">
+            <h2
+              className="text-xl sm:text-2xl"
+              style={{ fontFamily: "Manrope", fontWeight: 700 }}
+            >
+              Step 1 — Face Geometry Selection
+            </h2>
+
+            <span
+              className="text-[10px] tracking-[0.14em] uppercase text-[#77766F]"
+              style={{ fontFamily: "Manrope" }}
+            >
+              Default: Oval
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            {faceShapes.map((shape) => {
+              const active = activeShape === shape.id;
+
+              return (
+                <button
+                  key={shape.id}
+                  type="button"
+                  onClick={() => applyFaceShape(shape.id)}
+                  aria-pressed={active}
+                  className={`face-shape-card ${active ? "active" : ""}`}
+                >
+                  <div className="face-shape-icon">
+                    <FaceIcon shape={shape} />
+                  </div>
+
+                  <div className="face-shape-info">
+                    <p
+                      className="text-sm"
+                      style={{ fontFamily: "Manrope", fontWeight: 600 }}
+                    >
+                      {shape.name}
+                    </p>
+
+                    <p
+                      className="text-xs text-[#77766F]"
+                      style={{ fontFamily: "Inter" }}
+                    >
+                      {shape.desc}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
         <section className="step2-panel mb-8 rounded-2xl border border-[#E8DDCA] bg-[#EEE9DF]/60 p-4 sm:p-6">
-          <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2
-                className="text-lg sm:text-xl"
-                style={{ fontFamily: "Manrope", fontWeight: 700 }}
-              >
-                Step 2 — Photo Upload, Camera & Face Detection
-              </h2>
-              <p
-                className="text-sm text-[#77766F]"
-                style={{ fontFamily: "Inter" }}
-              >
-                Upload a photo or capture one. The app detects your face,
-                estimates shape, and auto-selects recommendations.
-              </p>
-            </div>
-          </div>
-
           <div className="step2-grid">
             <div className="step2-controls">
-              <UploadImagesCard onSelect={openFile} />
-              <CameraCard onOpen={openCamera} active={cameraOpen} />
+              <div className="step2-controls-head">
+                <h2 className="step2-title">Upload or Capture Your Photo</h2>
+                <p className="step2-shape-label">
+                  <span>Face Shape:</span> <strong>{activeShapeLabel}</strong>
+                </p>
+              </div>
+
+              <div className="step2-control-row">
+                <UploadPhotoControl onSelect={openFile} />
+                <CameraControl onOpen={openCamera} active={cameraOpen} />
+              </div>
 
               <input
                 ref={fileRef}
@@ -746,17 +921,9 @@ export default function FindMyStyle() {
                         </span>
                         <h3>Image unavailable</h3>
                         <p>
-                          We could not load this image. Choose another file to
-                          continue.
+                          We could not load this image. Use Change Photo to
+                          choose another file.
                         </p>
-                        <button
-                          type="button"
-                          onClick={openFile}
-                          className="step2-btn step2-btn-primary"
-                        >
-                          <Upload size={16} aria-hidden="true" />
-                          <span>Select Images</span>
-                        </button>
                       </div>
                     ) : (
                       <img
@@ -768,28 +935,41 @@ export default function FindMyStyle() {
                         onError={() => setPreviewError(true)}
                       />
                     )}
-                    <div className="step2-preview-actions">
-                      <button
-                        type="button"
-                        onClick={openFile}
-                        className="step2-btn step2-btn-ghost"
-                      >
-                        <Upload size={16} aria-hidden="true" />
-                        <span>Change Photo</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={clearPhoto}
-                        className="step2-btn step2-btn-ghost step2-btn-danger"
-                      >
-                        <X size={16} aria-hidden="true" />
-                        <span>Remove Photo</span>
-                      </button>
-                    </div>
                   </div>
                 ) : (
-                  <UploadImagesCard variant="preview" onSelect={openFile} />
+                  <div className="step2-empty-state">
+                    <span className="step2-empty-icon">
+                      <ImageIcon
+                        size={30}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <strong>No photo selected</strong>
+                    <p>Upload a photo or open your camera to see it here.</p>
+                  </div>
                 )}
+              </div>
+
+              <div className="step2-photo-actions">
+                <button
+                  type="button"
+                  onClick={openFile}
+                  disabled={!preview || cameraOpen}
+                  className="step2-btn step2-btn-ghost"
+                >
+                  <Upload size={16} aria-hidden="true" />
+                  <span>Change Photo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={clearPhoto}
+                  disabled={!preview || cameraOpen}
+                  className="step2-btn step2-btn-ghost step2-btn-danger"
+                >
+                  <X size={16} aria-hidden="true" />
+                  <span>Remove Photo</span>
+                </button>
               </div>
             </div>
           </div>
@@ -828,7 +1008,7 @@ export default function FindMyStyle() {
               Active Face Shape: {activeShape}
             </span>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
             <div className="min-w-0">
               <h3
                 className="mb-3 text-lg"
@@ -836,66 +1016,20 @@ export default function FindMyStyle() {
               >
                 Recommend Hairstyle
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="style-grid">
                 {styles
                   .filter((s) => s.type === "hairstyle")
+                  .filter((item) => item.id !== selectedHairstyle?.id)
                   .map((item) => (
-                    <article
+                    <StyleCard
                       key={item.id}
-                      className={`overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-md min-w-0 ${selectedHairstyle?.id === item.id ? "border-[#A9825B]" : "border-[#E8DDCA]"}`}
-                    >
-                      <div className="h-32 md:h-40 w-full bg-[#EEE9DF]">
-                        <img
-                          src={item.imageUrl}
-                          alt={item.name}
-                          className="h-32 md:h-40 w-full object-cover rounded-t-xl"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                      </div>
-                      <div className="flex flex-col gap-2 p-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <h4
-                            className="text-sm"
-                            style={{ fontFamily: "Manrope", fontWeight: 700 }}
-                          >
-                            {item.name}
-                          </h4>
-                          <span
-                            className="rounded-full border border-[#A9825B]/40 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-[#A9825B]"
-                            style={{ fontFamily: "Manrope" }}
-                          >
-                            {item.maintenance}
-                          </span>
-                        </div>
-                        <p
-                          className="text-xs text-[#77766F]"
-                          style={{ fontFamily: "Inter" }}
-                        >
-                          {item.compatibility}
-                        </p>
-                        <button
-                          onClick={() => {
-                            setSelected(item);
-                            setSelectedHairstyle(item);
-                          }}
-                          aria-pressed={selectedHairstyle?.id === item.id}
-                          className={`mt-1 rounded-lg px-3 py-1.5 text-sm ${selectedHairstyle?.id === item.id ? "bg-[#A9825B] text-white" : "bg-[#252622] text-white"}`}
-                          style={{ fontFamily: "Manrope", fontWeight: 600 }}
-                        >
-                          {selectedHairstyle?.id === item.id
-                            ? "Selected Style"
-                            : "Select Style"}
-                        </button>
-                      </div>
-                    </article>
+                      item={item}
+                      active={selectedHairstyle?.id === item.id}
+                      onSelect={selectStyle}
+                    />
                   ))}
                 {styles.filter((s) => s.type === "hairstyle").length === 0 && (
-                  <p
-                    className="text-sm text-[#77766F]"
-                    style={{ fontFamily: "Inter" }}
-                  >
+                  <p className="style-empty">
                     No hairstyle matches for this face shape.
                   </p>
                 )}
@@ -908,73 +1042,19 @@ export default function FindMyStyle() {
               >
                 Recommend Beard
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                {beardMatches.map((item) => (
-                  <article
-                    key={item.id}
-                    className={`overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-md min-w-0 ${selectedBeard?.id === item.id ? "border-[#A9825B]" : "border-[#E8DDCA]"}`}
-                  >
-                    <div className="h-32 md:h-40 w-full bg-[#EEE9DF]">
-                      {item.imageUrl ? (
-                        <img
-                          src={item.imageUrl}
-                          alt={item.name}
-                          className="h-32 md:h-40 w-full object-cover rounded-t-xl"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        <div
-                          className="flex h-32 md:h-40 w-full items-center justify-center text-xs text-[#77766F]"
-                          style={{ fontFamily: "Inter" }}
-                        >
-                          Reference image unavailable
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-2 p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <h4
-                          className="text-sm"
-                          style={{ fontFamily: "Manrope", fontWeight: 700 }}
-                        >
-                          {item.name}
-                        </h4>
-                        <span
-                          className="rounded-full border border-[#A9825B]/40 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-[#A9825B]"
-                          style={{ fontFamily: "Manrope" }}
-                        >
-                          {item.maintenance}
-                        </span>
-                      </div>
-                      <p
-                        className="text-xs text-[#77766F]"
-                        style={{ fontFamily: "Inter" }}
-                      >
-                        {item.compatibility}
-                      </p>
-                      <button
-                        onClick={() => {
-                          setSelected(item);
-                          setSelectedBeard(item);
-                        }}
-                        aria-pressed={selectedBeard?.id === item.id}
-                        className={`mt-1 rounded-lg px-3 py-1.5 text-sm ${selectedBeard?.id === item.id ? "bg-[#A9825B] text-white" : "bg-[#252622] text-white"}`}
-                        style={{ fontFamily: "Manrope", fontWeight: 600 }}
-                      >
-                        {selectedBeard?.id === item.id
-                          ? "Selected Beard"
-                          : "Select Beard"}
-                      </button>
-                    </div>
-                  </article>
-                ))}
+              <div className="style-grid">
+                {beardMatches
+                  .filter((item) => item.id !== selectedBeard?.id)
+                  .map((item) => (
+                    <StyleCard
+                      key={item.id}
+                      item={item}
+                      active={selectedBeard?.id === item.id}
+                      onSelect={selectStyle}
+                    />
+                  ))}
                 {beardMatches.length === 0 && (
-                  <p
-                    className="text-sm text-[#77766F]"
-                    style={{ fontFamily: "Inter" }}
-                  >
+                  <p className="style-empty">
                     No beard matches for this face shape.
                   </p>
                 )}
@@ -983,23 +1063,41 @@ export default function FindMyStyle() {
           </div>
 
           {selectedHairstyle && (
-            <BarberGuideCard
-              hairstyle={selectedHairstyle}
-              faceShape={activeShape}
-              saved={isFavorite(selectedHairstyle.id, selectedHairstyle.type)}
-              onSave={() =>
-                toggle(buildFavoritePayload(selectedHairstyle, activeShape))
-              }
-            />
+            <div className="selected-guide-block">
+              <StyleCard
+                item={selectedHairstyle}
+                active
+                variant="selected"
+                cardRef={hairStageRef}
+              />
+              <BarberGuideCard
+                hairstyle={selectedHairstyle}
+                faceShape={activeShape}
+                saved={isFavorite(selectedHairstyle.id, selectedHairstyle.type)}
+                onSave={() =>
+                  toggle(buildFavoritePayload(selectedHairstyle, activeShape))
+                }
+              />
+            </div>
           )}
 
           {selectedBeard && (
-            <BeardGuideCard
-              beard={selectedBeard}
-              faceShape={activeShape}
-              saved={isFavorite(selectedBeard.id, selectedBeard.type)}
-              onSave={() => toggle(buildFavoritePayload(selectedBeard, activeShape))}
-            />
+            <div className="selected-guide-block">
+              <StyleCard
+                item={selectedBeard}
+                active
+                variant="selected"
+                cardRef={beardStageRef}
+              />
+              <BeardGuideCard
+                beard={selectedBeard}
+                faceShape={activeShape}
+                saved={isFavorite(selectedBeard.id, selectedBeard.type)}
+                onSave={() =>
+                  toggle(buildFavoritePayload(selectedBeard, activeShape))
+                }
+              />
+            </div>
           )}
         </section>
 

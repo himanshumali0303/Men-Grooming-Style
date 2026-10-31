@@ -482,6 +482,7 @@ export default function BeardGuideCard({
   faceShape,
   saved = false,
   onSave,
+  showSave = true,
 }) {
   const [imageSrc, setImageSrc] = useState(() =>
     resolveImageSrc(beard.imageUrl),
@@ -729,24 +730,26 @@ export default function BeardGuideCard({
                   ? "Unable to open print window"
                   : "Download Beard Guide"}
             </button>
-            <button
-              type="button"
-              className={`bgc-btn bgc-btn-secondary${saved ? " is-saved" : ""}`}
-              onClick={onSave}
-              aria-pressed={saved}
-              title={
-                saved
-                  ? "Remove this guide from My Guides"
-                  : "Save this guide to My Guides"
-              }
-            >
-              {saved ? (
-                <BookmarkCheck size={18} aria-hidden="true" />
-              ) : (
-                <Bookmark size={18} aria-hidden="true" />
-              )}
-              {saved ? "Saved to My Guides" : "Save Guide"}
-            </button>
+            {showSave && (
+              <button
+                type="button"
+                className={`bgc-btn bgc-btn-secondary${saved ? " is-saved" : ""}`}
+                onClick={onSave}
+                aria-pressed={saved}
+                title={
+                  saved
+                    ? "Remove this guide from My Guides"
+                    : "Save this guide to My Guides"
+                }
+              >
+                {saved ? (
+                  <BookmarkCheck size={18} aria-hidden="true" />
+                ) : (
+                  <Bookmark size={18} aria-hidden="true" />
+                )}
+                {saved ? "Saved to My Guides" : "Save Guide"}
+              </button>
+            )}
           </div>
 
           <p className="bgc-note">

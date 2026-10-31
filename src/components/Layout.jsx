@@ -1,7 +1,11 @@
 import React from 'react'
-import { Outlet, Link } from 'react-router-dom'
+import { Outlet, Link, useLocation } from 'react-router-dom'
 
 export default function Layout() {
+  const { pathname } = useLocation()
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/'
+  const hideFooter = ['/', '/find-my-style', '/recommendations'].includes(normalizedPath)
+
   return (
     <div className="min-h-screen bg-[#F7F5F0]">
       <a className="skip-link" href="#main">Skip to main content</a>
@@ -15,13 +19,12 @@ export default function Layout() {
             <Link to="/" className="text-sm text-[#77766F] hover:text-[#252622]" style={{ fontFamily: 'Manrope', fontWeight: 500 }}>Find My Style</Link>
             <Link to="/favorites" className="text-sm text-[#77766F] hover:text-[#252622]" style={{ fontFamily: 'Manrope', fontWeight: 500 }}>My Guides</Link>
           </nav>
-          <Link to="/" className="rounded-xl bg-[#A9825B] px-4 py-2 text-sm text-white" style={{ fontFamily: 'Manrope', fontWeight: 600 }}>Start Flow</Link>
         </div>
       </header>
       <main id="main" tabIndex="-1">
         <Outlet />
       </main>
-      <footer className="mt-10 border-t border-[#E8DDCA] bg-white">
+      {!hideFooter && <footer className="mt-10 border-t border-[#E8DDCA] bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex flex-col">
@@ -39,7 +42,7 @@ export default function Layout() {
           </div>
           <div className="text-xs text-[#77766F]" style={{ fontFamily: 'Inter' }}>© {new Date().getFullYear()} StyleMyLook. Suggestions are for informational purposes only.</div>
         </div>
-      </footer>
+      </footer>}
     </div>
   )
 }

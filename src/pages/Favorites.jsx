@@ -1,6 +1,12 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { ArrowLeft, Bookmark, X } from 'lucide-react'
 import { useFavorites } from '../hooks/useFavorites.js'
 import { Link } from 'react-router-dom'
+import BarberGuideCard from '../components/BarberGuideCard.jsx'
+import BeardGuideCard from '../components/BeardGuideCard.jsx'
+import { hairstyleRecommendations } from '../data/hairstyleRecommendations.js'
+import { beardRecommendations } from '../data/beardRecommendations.js'
+import '../styles/my-guides.css'
 
 const FACE_SHAPE_LABELS = {
   oval: 'Oval',
@@ -38,95 +44,314 @@ function formatLengths(lengths) {
   return Object.entries(lengths).filter(([, value]) => Boolean(value))
 }
 
+function enrichSavedGuide(item) {
+  const source =
+    item.type === 'beard'
+      ? beardRecommendations.find((beard) => String(beard.id) === String(item.id))
+      : hairstyleRecommendations.find((hairstyle) => String(hairstyle.id) === String(item.id))
+
+  if (!source) return item
+
+  const merged = { ...source }
+  Object.entries(item).forEach(([key, value]) => {
+    const isEmptyArray = Array.isArray(value) && value.length === 0
+    const isEmptyObject =
+      value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0
+    if (value !== undefined && value !== null && value !== '' && !isEmptyArray && !isEmptyObject) {
+      merged[key] = value
+    }
+  })
+  merged.faceShape = item.faceShape
+  return merged
+}
+
+function normalizeHairGuide(item) {
+  const faceShape = item.faceShape
+  const why =
+    item.faceShapeWhy && typeof item.faceShapeWhy === 'object'
+      ? item.faceShapeWhy
+      : { [faceShape]: item.savedFaceShapeWhy || item.faceShapeWhy || item.whyItSuits || '' }
+  const advice =
+    item.faceShapeAdvice && typeof item.faceShapeAdvice === 'object'
+      ? item.faceShapeAdvice
+      : { [faceShape]: item.savedFaceShapeAdvice || item.faceShapeAdvice || '' }
+
+  return {
+    ...item,
+    whyItSuits: item.savedFaceShapeWhy || item.whyItSuits || '',
+    faceShapeWhy: why,
+    faceShapeAdvice: advice,
+  }
+}
+
+function normalizeBeardGuide(item) {
+  const faceShape = item.faceShape
+  const why =
+    item.faceShapeWhy && typeof item.faceShapeWhy === 'object'
+      ? item.faceShapeWhy
+      : { [faceShape]: item.savedFaceShapeWhy || item.faceShapeWhy || item.whyItSuits || '' }
+  const advice =
+    typeof item.faceShapeAdvice === 'string'
+      ? item.savedFaceShapeAdvice || item.faceShapeAdvice
+      : item.savedFaceShapeAdvice || item.faceShapeAdvice?.[faceShape] || ''
+
+  return {
+    ...item,
+    whyItSuits: item.savedFaceShapeWhy || item.whyItSuits || '',
+    faceShapeWhy: why,
+    faceShapeAdvice: advice,
+  }
+}
+
+function SavedGuideImage({ item }) {
+  const [imageSrc, setImageSrc] = useState(() => resolveImageSrc(item.imageUrl))
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    setImageSrc(resolveImageSrc(item.imageUrl))
+    setFailed(false)
+  }, [item.id, item.type, item.imageUrl])
+
+  if (!imageSrc || failed) {
+    return (
+      <div className="saved-guide-image-fallback">
+        <Bookmark size={28} strokeWidth={1.5} aria-hidden="true" />
+        <span>Reference image unavailable</span>
+      </div>
+    )
+  }
+
+  return (
+    <img
+      src={imageSrc}
+      alt={item.name}
+      className="saved-guide-image"
+      loading="lazy"
+      onError={() => {
+        if (item.imageUrl && imageSrc !== item.imageUrl) {
+          setImageSrc(item.imageUrl)
+        } else {
+          setFailed(true)
+        }
+      }}
+    />
+  )
+}
+
+function DeleteDialog({ item, onCancel, onConfirm }) {
+  if (!item) return null
+
+  return (
+    <div
+      className="confirm-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onCancel()
+      }}
+    >
+      <div
+        className="confirm-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="remove-guide-title"
+      >
+        <h2 id="remove-guide-title">Remove Saved Guide?</h2>
+        <p>
+          Are you sure you want to remove this hairstyle guide from My Guides?
+          This action cannot be undone.
+        </p>
+        <div className="confirm-actions">
+          <button type="button" className="confirm-cancel" onClick={onCancel} autoFocus>
+            Cancel
+          </button>
+          <button type="button" className="confirm-remove" onClick={onConfirm}>
+            Yes, Remove
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Favorites() {
-  const { favorites, clear } = useFavorites()
+  const { favorites, remove } = useFavorites()
+  const [detail, setDetail] = useState(null)
+  const [pendingDelete, setPendingDelete] = useState(null)
+
+  const openDetail = (item) => setDetail(item)
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return
+    remove(pendingDelete.id, pendingDelete.type)
+    if (detail?.id === pendingDelete.id && detail?.type === pendingDelete.type) {
+      setDetail(null)
+    }
+    setPendingDelete(null)
+  }
+
+  if (detail) {
+    const guideItem = enrichSavedGuide(detail)
+    const isBeard = detail.type === 'beard'
+    return (
+      <main className="bg-[#F7F5F0] min-h-screen text-[#252622]">
+        <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <header className="guides-detail-header">
+            <button
+              type="button"
+              className="guides-back-control"
+              onClick={() => setDetail(null)}
+            >
+              <span className="guides-back-icon">
+                <ArrowLeft size={18} aria-hidden="true" />
+              </span>
+              <span>Back to My Guides</span>
+            </button>
+            <div>
+              <span className="guides-eyebrow">SAVED BARBER GUIDE</span>
+              <h1 style={{ fontFamily: 'Manrope', fontWeight: 700 }}>{detail.name}</h1>
+            </div>
+          </header>
+
+          <div className="saved-guide-detail">
+            {isBeard ? (
+              <BeardGuideCard
+                beard={normalizeBeardGuide(guideItem)}
+                faceShape={guideItem.faceShape}
+                saved
+                showSave={false}
+              />
+            ) : (
+              <BarberGuideCard
+                hairstyle={normalizeHairGuide(guideItem)}
+                faceShape={guideItem.faceShape}
+                saved
+                showSave={false}
+              />
+            )}
+          </div>
+        </section>
+      </main>
+    )
+  }
 
   return (
     <main className="bg-[#F7F5F0] min-h-screen text-[#252622]">
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <header className="mb-6 flex flex-col gap-2">
-          <span className="text-[10px] tracking-[0.14em] uppercase text-[#77766F]" style={{ fontFamily: 'Manrope' }}>PORTABLE BLUEPRINT EXPORT</span>
-          <h1 className="text-3xl sm:text-4xl" style={{ fontFamily: 'Manrope', fontWeight: 700 }}>My Guides</h1>
-          <p className="text-sm text-[#77766F]" style={{ fontFamily: 'Inter' }}>Saved configurations stored locally.</p>
+        <header className="guides-header">
+          <div>
+            <span className="guides-eyebrow">SAVED GROOMING GUIDES</span>
+            <h1 style={{ fontFamily: 'Manrope', fontWeight: 700 }}>My Guides</h1>
+            <p style={{ fontFamily: 'Inter' }}>Saved configurations stored locally.</p>
+          </div>
+          <Link to="/" className="guides-back-control" aria-label="Back to Flow">
+            <span className="guides-back-icon">
+              <ArrowLeft size={18} aria-hidden="true" />
+            </span>
+            <span>Back to Flow</span>
+          </Link>
         </header>
-        <div className="mb-6 flex flex-wrap gap-3">
-          <button onClick={clear} className="rounded-xl border border-[#E8DDCA] bg-white px-4 py-2" style={{ fontFamily: 'Manrope', fontWeight: 600 }}>Clear guides</button>
-          <Link to="/" className="rounded-xl bg-[#A9825B] px-4 py-2 text-white" style={{ fontFamily: 'Manrope', fontWeight: 600 }}>Back to Flow</Link>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {favorites.map((item) => {
-            const imageSrc = resolveImageSrc(item.imageUrl)
-            const lengths = formatLengths(item.recommendedLengths)
-            const faceShape = FACE_SHAPE_LABELS[item.faceShape] || item.faceShape
 
-            return (
-              <article key={item.id + item.type} className="overflow-hidden rounded-2xl border border-[#E8DDCA] bg-white shadow-sm">
-                {imageSrc ? (
-                  <div className="h-40 w-full bg-[#EEE9DF]">
-                    <img
-                      src={imageSrc}
-                      alt={item.name}
-                      className="h-40 w-full object-cover"
-                      loading="lazy"
-                      onError={(event) => {
-                        event.currentTarget.style.display = 'none'
+        {favorites.length === 0 ? (
+          <div className="guides-empty">
+            <span className="guides-empty-icon">
+              <Bookmark size={30} strokeWidth={1.5} aria-hidden="true" />
+            </span>
+            <h2>No Saved Guides Yet</h2>
+            <p>Your saved hairstyle guides will appear here.</p>
+            <Link to="/" className="guides-empty-action">
+              Find My Style
+            </Link>
+          </div>
+        ) : (
+          <div className="saved-guides-grid">
+            {favorites.map((item) => {
+              const faceShape = FACE_SHAPE_LABELS[item.faceShape] || item.faceShape
+              const lengths = formatLengths(item.recommendedLengths)
+
+              return (
+                <article
+                  key={`${item.type}-${item.id}`}
+                  className="saved-guide-card"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openDetail(item)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      openDetail(item)
+                    }
+                  }}
+                >
+                  <div className="saved-guide-media">
+                    <SavedGuideImage item={item} />
+                    <button
+                      type="button"
+                      className="saved-guide-delete"
+                      aria-label={`Remove ${item.name} from My Guides`}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setPendingDelete(item)
                       }}
-                    />
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
                   </div>
-                ) : (
-                  <div className="flex h-40 w-full items-center justify-center bg-[#EEE9DF] text-xs text-[#77766F]" style={{ fontFamily: 'Inter' }}>
-                    Reference image unavailable
-                  </div>
-                )}
-                <div className="flex flex-col gap-2 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] uppercase tracking-[0.14em] text-[#A9825B]" style={{ fontFamily: 'Manrope' }}>
-                        {item.category || (item.type === 'hairstyle' ? 'Hairstyle' : 'Beard Style')}
-                      </span>
-                      <h3 className="text-lg" style={{ fontFamily: 'Manrope', fontWeight: 700 }}>{item.name}</h3>
+
+                  <div className="saved-guide-body">
+                    <div className="saved-guide-title-row">
+                      <div>
+                        <span className="saved-guide-category">
+                          {item.category || (item.type === 'hairstyle' ? 'Hairstyle' : 'Beard Style')}
+                        </span>
+                        <h3>{item.name}</h3>
+                      </div>
+                      {faceShape && <span className="saved-guide-shape">{faceShape}</span>}
                     </div>
-                    {faceShape && (
-                      <span className="rounded-full border border-[#A9825B]/40 px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] text-[#A9825B]" style={{ fontFamily: 'Manrope' }}>
-                        {faceShape}
-                      </span>
+
+                    <p className="saved-guide-meta">
+                      {item.type === 'hairstyle' ? 'Hairstyle' : 'Beard Style'}
+                      {item.maintenance ? ` · ${item.maintenance}` : ''}
+                      {item.trimmingFrequency ? ` · ${item.trimmingFrequency}` : ''}
+                    </p>
+
+                    {item.description && <p className="saved-guide-description">{item.description}</p>}
+
+                    {item.textureCompatibility && (
+                      <p className="saved-guide-note">
+                        <strong>Texture:</strong> {item.textureCompatibility}
+                      </p>
                     )}
+                    {item.growthNote && (
+                      <p className="saved-guide-note">
+                        <strong>Growth:</strong> {item.growthNote}
+                      </p>
+                    )}
+
+                    {lengths.length > 0 && (
+                      <dl className="saved-guide-lengths">
+                        {lengths.slice(0, 4).map(([key, value]) => (
+                          <div key={key}>
+                            <dt>{LENGTH_LABELS[key] || key}</dt>
+                            <dd>{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+
+                    <span className="saved-guide-open">Open full guide</span>
                   </div>
-                  <p className="text-sm text-[#77766F]" style={{ fontFamily: 'Inter' }}>
-                    {item.type === 'hairstyle' ? 'Hairstyle' : 'Beard Style'}
-                    {item.maintenance ? ` · ${item.maintenance}` : ''}
-                    {item.trimmingFrequency ? ` · ${item.trimmingFrequency}` : ''}
-                  </p>
-                  {item.description && (
-                    <p className="text-sm text-[#4F514C]" style={{ fontFamily: 'Inter' }}>{item.description}</p>
-                  )}
-                  {item.textureCompatibility && (
-                    <p className="text-xs text-[#77766F]" style={{ fontFamily: 'Inter' }}>
-                      <strong className="text-[#A9825B]">Texture:</strong> {item.textureCompatibility}
-                    </p>
-                  )}
-                  {item.growthNote && (
-                    <p className="text-xs text-[#77766F]" style={{ fontFamily: 'Inter' }}>
-                      <strong className="text-[#A9825B]">Growth:</strong> {item.growthNote}
-                    </p>
-                  )}
-                  {lengths.length > 0 && (
-                    <dl className="mt-1 grid grid-cols-2 gap-2">
-                      {lengths.slice(0, 6).map(([key, value]) => (
-                        <div key={key} className="rounded-lg border border-[#E8DDCA] px-2 py-1.5">
-                          <dt className="text-[9px] uppercase tracking-[0.1em] text-[#A9825B]" style={{ fontFamily: 'Manrope' }}>{LENGTH_LABELS[key] || key}</dt>
-                          <dd className="text-xs text-[#4F514C]" style={{ fontFamily: 'Inter' }}>{value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                </div>
-              </article>
-            )
-          })}
-          {favorites.length === 0 && <p className="text-sm text-[#77766F]" style={{ fontFamily: 'Inter' }}>No saved guides yet.</p>}
-        </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
       </section>
+
+      <DeleteDialog
+        item={pendingDelete}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmDelete}
+      />
     </main>
   )
 }

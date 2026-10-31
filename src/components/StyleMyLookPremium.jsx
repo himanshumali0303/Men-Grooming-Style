@@ -369,6 +369,7 @@ export default function StyleMyLookPremium() {
           <span>© {new Date().getFullYear()} StyleMyLook Studio</span>
           <span>Find the cut. Own the look.</span>
         </footer>
+
       </main>
 
       <style>{`

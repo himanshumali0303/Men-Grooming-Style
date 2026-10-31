@@ -34,7 +34,17 @@ export function useFavorites() {
 
   const isFavorite = (id, type) => favorites.some((f) => f.id === id && f.type === type)
 
+  const remove = (id, type) => {
+    setFavorites((current) => {
+      const next = current.filter((f) => !(f.id === id && f.type === type))
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next))
+      } catch {}
+      return next
+    })
+  }
+
   const clear = () => save([])
 
-  return { favorites, toggle, isFavorite, clear }
+  return { favorites, toggle, isFavorite, remove, clear }
 }
