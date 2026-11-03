@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
 import FindMyStyle from "./pages/FindMyStyle.jsx";
 import Favorites from "./pages/Favorites.jsx";
+import Celebrities from "./pages/Celebrities.jsx";
 import About from "./pages/About.jsx";
 import Contact from "./pages/Contact.jsx";
 import PrivacyPolicy from "./pages/PrivacyPolicy.jsx";
@@ -19,6 +20,7 @@ function App() {
           <Route index element={<FindMyStyle />} />
           <Route path="find-my-style" element={<FindMyStyle />} />
           <Route path="recommendations" element={<FindMyStyle />} />
+          <Route path="celebrities" element={<Celebrities />} />
           <Route path="favorites" element={<Favorites />} />
           <Route path="about" element={<About />} />
           <Route path="contact" element={<Contact />} />

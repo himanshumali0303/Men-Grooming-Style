@@ -1,0 +1,84 @@
+/* Celebrity face shapes */
+
+.celebrities-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 76% -10%, rgba(212, 173, 104, 0.1), transparent 42%),
+    #0b0b0c;
+  color: #f5f1e9;
+}
+
+.celebrities-header {
+  max-width: 720px;
+  margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.celebrities-eyebrow {
+  display: block;
+  color: #d4ad68;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.celebrities-title {
+  margin: 0.6rem 0 0.7rem;
+  color: #f8f4eb;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: clamp(2.35rem, 5vw, 3.8rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.celebrities-intro {
+  margin: 0;
+  color: #a9a49b;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: clamp(0.88rem, 0.86rem + 0.15vw, 0.96rem);
+  line-height: 1.72;
+}
+
+.celebrities-page .celebrity-shape-heading {
+  color: #8bb8ff;
+  border-color: rgba(139, 184, 255, 0.32);
+  font-family: "Manrope", system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.celebrities-page [role="group"] {
+  overflow: hidden;
+  border-color: rgba(255, 255, 255, 0.08);
+  background: #17171a;
+  box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.8);
+}
+
+.celebrities-page [role="group"] img,
+.celebrities-page [role="group"] > div[aria-label] {
+  border-color: #303034;
+  background: #222225;
+}
+
+.celebrities-page [role="group"] h3 {
+  color: #f5f1e9;
+}
+
+.celebrities-page [role="group"] p {
+  color: #a4a1a0;
+}
+
+.celebrities-page [role="group"] span {
+  color: #77736d;
+}
+
+@media (max-width: 420px) {
+  .celebrities-page [role="group"] {
+    padding: 0.4rem;
+  }
+
+  .celebrities-page [role="group"] h3 {
+    font-size: 0.78rem;
+  }
+}

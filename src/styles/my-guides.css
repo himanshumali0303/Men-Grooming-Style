@@ -511,3 +511,207 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Dark My Guides surface */
+
+.guides-dark {
+  --guides-bg: #0b0b0c;
+  --guides-panel: #141416;
+  --guides-card: #19191c;
+  --guides-border: #303034;
+  --guides-gold: #d4ad68;
+  --guides-gold-light: #f0d7a2;
+  --guides-text: #f5f1e9;
+  --guides-muted: #a4a1a0;
+  --guides-body: #c8c3ba;
+
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 76% -12%, rgba(212, 173, 104, 0.1), transparent 42%),
+    var(--guides-bg);
+  color: var(--guides-text);
+  color-scheme: dark;
+}
+
+.guides-dark .guides-eyebrow {
+  color: var(--guides-gold);
+}
+
+.guides-dark .guides-header h1,
+.guides-dark .guides-detail-header h1 {
+  color: var(--guides-text);
+}
+
+.guides-dark .guides-header p {
+  color: var(--guides-muted);
+}
+
+.guides-dark .guides-back-control {
+  color: var(--guides-muted);
+}
+
+.guides-dark .guides-back-icon {
+  border-color: var(--guides-border);
+  background: var(--guides-card);
+  color: var(--guides-gold);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.24);
+}
+
+.guides-dark .guides-back-control:hover .guides-back-icon {
+  border-color: var(--guides-gold);
+  background: #2a2318;
+  color: var(--guides-gold-light);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+}
+
+.guides-dark .saved-guide-card {
+  border-color: var(--guides-border);
+  background: var(--guides-card);
+  box-shadow: 0 12px 30px -22px rgba(0, 0, 0, 0.9);
+}
+
+.guides-dark .saved-guide-card:hover {
+  border-color: rgba(212, 173, 104, 0.65);
+  box-shadow: 0 18px 38px -20px rgba(0, 0, 0, 0.85);
+}
+
+.guides-dark .saved-guide-card:focus-visible {
+  outline-color: var(--guides-gold-light);
+}
+
+.guides-dark .saved-guide-media {
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #222225;
+}
+
+.guides-dark .saved-guide-image {
+  height: 100%;
+  object-fit: contain;
+  background: #222225;
+  transition: none;
+}
+
+.guides-dark .saved-guide-card:hover .saved-guide-image {
+  transform: none;
+}
+
+.guides-dark .saved-guide-image-fallback {
+  background:
+    radial-gradient(ellipse at top, rgba(212, 173, 104, 0.12), transparent 62%),
+    #202023;
+  color: var(--guides-gold);
+}
+
+.guides-dark .saved-guide-image-fallback span {
+  color: var(--guides-muted);
+}
+
+.guides-dark .saved-guide-title-row h3 {
+  color: var(--guides-text);
+}
+
+.guides-dark .saved-guide-category,
+.guides-dark .saved-guide-open {
+  color: var(--guides-gold);
+}
+
+.guides-dark .saved-guide-shape {
+  border-color: rgba(212, 173, 104, 0.38);
+  color: var(--guides-gold-light);
+  background: rgba(212, 173, 104, 0.07);
+}
+
+.guides-dark .saved-guide-meta,
+.guides-dark .saved-guide-note {
+  color: var(--guides-muted);
+}
+
+.guides-dark .saved-guide-description {
+  color: var(--guides-body);
+}
+
+.guides-dark .saved-guide-note strong {
+  color: var(--guides-gold-light);
+}
+
+.guides-dark .saved-guide-lengths > div {
+  border-color: var(--guides-border);
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.guides-dark .saved-guide-lengths dt {
+  color: var(--guides-gold);
+}
+
+.guides-dark .saved-guide-lengths dd {
+  color: var(--guides-body);
+}
+
+.guides-dark .guides-empty {
+  border-color: #45403a;
+  background: var(--guides-panel);
+}
+
+.guides-dark .guides-empty-icon {
+  border-color: rgba(212, 173, 104, 0.24);
+  background: rgba(212, 173, 104, 0.06);
+  color: var(--guides-gold);
+}
+
+.guides-dark .guides-empty h2 {
+  color: var(--guides-text);
+}
+
+.guides-dark .guides-empty p {
+  color: var(--guides-muted);
+}
+
+.guides-dark .guides-empty-action {
+  background: linear-gradient(135deg, #e4c485, #b58a49);
+  color: #17130c;
+}
+
+.guides-dark .guides-empty-action:hover {
+  background: linear-gradient(135deg, #f0d7a2, #c69a55);
+}
+
+.guides-dark .confirm-backdrop {
+  background: rgba(4, 4, 5, 0.72);
+}
+
+.guides-dark .confirm-dialog {
+  border-color: var(--guides-border);
+  background: var(--guides-card);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.62);
+}
+
+.guides-dark .confirm-dialog h2 {
+  color: var(--guides-text);
+}
+
+.guides-dark .confirm-dialog p {
+  color: var(--guides-muted);
+}
+
+.guides-dark .confirm-cancel {
+  border-color: #4b453c;
+  background: #1b1b1e;
+  color: var(--guides-text);
+}
+
+.guides-dark .confirm-cancel:hover {
+  border-color: var(--guides-gold);
+  background: #25211a;
+}
+
+.guides-dark .saved-guide-detail .barber-guide-card {
+  border-color: rgba(212, 173, 104, 0.28);
+}
+
+@media (max-width: 640px) {
+  .guides-dark .saved-guide-media {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+}

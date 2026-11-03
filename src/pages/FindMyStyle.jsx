@@ -10,6 +10,7 @@ import { useFavorites } from "../hooks/useFavorites.js";
 import { classifyFaceShapeFromLandmarks } from "../utils/faceShapeClassifier.js";
 import BarberGuideCard from "../components/BarberGuideCard.jsx";
 import BeardGuideCard from "../components/BeardGuideCard.jsx";
+import ConsultationHero from "../components/ConsultationHero.jsx";
 import { beardRecommendations } from "../data/beardRecommendations.js";
 import { hairstyleRecommendations } from "../data/hairstyleRecommendations.js";
 import {
@@ -25,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import "../styles/FindMyStyle.css";
+import "../styles/consultation-hero.css";
 
 const faceShapes = [
   {
@@ -227,7 +229,6 @@ function StyleCard({
           <h4>{item.name}</h4>
           <span className="style-card-badge">{maintenanceLabel}</span>
         </div>
-        <p className="style-card-desc">{item.compatibility}</p>
         {variant === "grid" ? (
           <button
             type="button"
@@ -684,33 +685,28 @@ export default function FindMyStyle() {
     faceShapes.find((shape) => shape.id === activeShape)?.name ||
     "Not detected yet";
 
+  const openPhotoStep = (action) => {
+    const target = document.querySelector(".step2-panel");
+    if (target) {
+      const top = target.getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({ top, behavior: "smooth" });
+    }
+    action?.();
+  };
+
   return (
     <main className="sml-dark min-h-screen">
       <section
         id="find-my-style"
         className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8"
       >
-        <header className="mb-8 flex flex-col gap-3">
-          <span
-            className="text-[10px] tracking-[0.14em] uppercase text-[#77766F]"
-            style={{ fontFamily: "Manrope" }}
-          >
-            STYLEMYLOOK — PERSONAL GROOMING CONSULTATION
-          </span>
-          <h1
-            className="text-4xl sm:text-5xl lg:text-6xl tracking-tight"
-            style={{ fontFamily: "Manrope", fontWeight: 700 }}
-          >
-            Find My Style
-          </h1>
-          <p
-            className="max-w-2xl text-base text-[#77766F]"
-            style={{ fontFamily: "Inter" }}
-          >
-            Premium editorial grooming consultation — face shape, photo or
-            camera, personalized styles, barber guide, save and print.
-          </p>
-        </header>
+        <ConsultationHero
+          faceShapes={faceShapes}
+          activeShape={activeShape}
+          onSelectShape={applyFaceShape}
+          onUploadPhoto={() => openPhotoStep(openFile)}
+          onOpenCamera={() => openPhotoStep(openCamera)}
+        />
         <section className="how-it-works" aria-labelledby="how-it-works-title">
           <div className="how-it-works-head">
             <span className="how-it-works-eyebrow">Your Consultation</span>
@@ -759,7 +755,7 @@ export default function FindMyStyle() {
           </ol>
         </section>
 
-        <section className="mb-8">
+        <section id="face-shape-selection" className="mb-8">
           <div className="mb-4 flex items-center justify-between">
             <h2
               className="text-xl sm:text-2xl"

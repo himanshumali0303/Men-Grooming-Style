@@ -193,7 +193,7 @@ export default function Favorites() {
     const guideItem = enrichSavedGuide(detail)
     const isBeard = detail.type === 'beard'
     return (
-      <main className="bg-[#F7F5F0] min-h-screen text-[#252622]">
+      <main className="guides-dark min-h-screen">
         <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <header className="guides-detail-header">
             <button
@@ -235,7 +235,7 @@ export default function Favorites() {
   }
 
   return (
-    <main className="bg-[#F7F5F0] min-h-screen text-[#252622]">
+    <main className="guides-dark min-h-screen">
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <header className="guides-header">
           <div>
