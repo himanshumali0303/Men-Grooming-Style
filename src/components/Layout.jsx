@@ -5,15 +5,23 @@ import '../styles/site-chrome.css'
 
 const NAV_LINKS = [
   { to: '/', label: 'Find My Style', end: true },
+  { to: '/hairstyles', label: 'Hairstyles' },
+  { to: '/beard-styles', label: 'Beards' },
   { to: '/celebrities', label: 'Celebrities' },
   { to: '/favorites', label: 'My Guides' },
+  { to: '/about', label: 'About' },
+]
+
+const COMPANY_LINKS = [
+  { to: '/contact', label: 'Contact' },
+  { to: '/privacy-policy', label: 'Privacy Policy' },
+  { to: '/terms', label: 'Terms of Use' },
+  { to: '/disclaimer', label: 'Disclaimer' },
 ]
 
 export default function Layout() {
   const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
-  const normalizedPath = pathname.replace(/\/+$/, '') || '/'
-  const hideFooter = ['/', '/find-my-style', '/recommendations', '/favorites'].includes(normalizedPath)
 
   useEffect(() => {
     setMenuOpen(false)
@@ -79,6 +87,18 @@ export default function Layout() {
                 {link.label}
               </NavLink>
             ))}
+            <span className="app-mobile-group-label">Company</span>
+            {COMPANY_LINKS.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                className={({ isActive }) =>
+                  `app-mobile-link app-mobile-link-secondary${isActive ? ' is-active' : ''}`
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
           </nav>
         </div>
       </header>
@@ -87,37 +107,7 @@ export default function Layout() {
         <Outlet />
       </div>
 
-      {!hideFooter && (
-        <footer className="app-footer">
-          <div className="app-footer-inner">
-            <div className="app-footer-main">
-              <div className="app-footer-brand">
-                <Link to="/" aria-label="StyleMyLook home">
-                  <img
-                    src="/assest/LOGO/logo.png"
-                    alt="StyleMyLook — Men's Grooming Studio"
-                    className="app-footer-logo"
-                  />
-                </Link>
-                <p>Premium grooming consultation, curated for your face shape.</p>
-              </div>
-              <nav className="app-footer-links" aria-label="Footer navigation">
-                <Link to="/">Find My Style</Link>
-                <Link to="/celebrities">Celebrities</Link>
-                <Link to="/favorites">My Guides</Link>
-                <Link to="/about">About</Link>
-                <Link to="/contact">Contact</Link>
-                <Link to="/privacy-policy">Privacy Policy</Link>
-                <Link to="/terms">Terms</Link>
-              </nav>
-            </div>
-            <div className="app-footer-bottom">
-              <span>© {new Date().getFullYear()} StyleMyLook</span>
-              <span>Suggestions are for informational purposes only.</span>
-            </div>
-          </div>
-        </footer>
-      )}
+
     </div>
   )
 }

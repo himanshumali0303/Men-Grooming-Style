@@ -177,6 +177,22 @@
   border-bottom: 0;
 }
 
+.app-mobile-group-label {
+  padding: 1.1rem 0.15rem 0.35rem;
+  color: #8f887d;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.app-mobile-link-secondary {
+  color: #a9a297;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
 .app-mobile-link:hover,
 .app-mobile-link.is-active,
 .app-mobile-link[aria-current="page"] {
@@ -184,85 +200,7 @@
   color: #f0d7a2;
 }
 
-/* Footer */
-
-.app-footer {
-  border-top: 1px solid rgba(212, 173, 104, 0.14);
-  background:
-    radial-gradient(ellipse at top right, rgba(212, 173, 104, 0.06), transparent 42%),
-    #0e0e10;
-}
-
-.app-footer-inner {
-  width: min(100% - 2rem, 1240px);
-  margin: 0 auto;
-  padding: 2.4rem 0 1.4rem;
-}
-
-.app-footer-main {
-  display: grid;
-  gap: 2rem;
-}
-
-.app-footer-brand {
-  max-width: 340px;
-}
-
-.app-footer-logo {
-  display: block;
-  width: 138px;
-  height: auto;
-  margin-bottom: 0.85rem;
-}
-
-.app-footer-brand p {
-  margin: 0;
-  color: #97928a;
-  font-family: "Inter", system-ui, sans-serif;
-  font-size: 0.78rem;
-  line-height: 1.7;
-}
-
-.app-footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 0.8rem 1.35rem;
-}
-
-.app-footer-links a {
-  color: #b9b3a8;
-  font-family: "Manrope", system-ui, sans-serif;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-decoration: none;
-  transition: color 160ms ease;
-}
-
-.app-footer-links a:hover {
-  color: #f0d7a2;
-}
-
-.app-footer-links a:focus-visible {
-  outline: 2px solid #f0d7a2;
-  outline-offset: 3px;
-}
-
-.app-footer-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 2rem;
-  padding-top: 1.15rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  color: #77736d;
-  font-family: "Inter", system-ui, sans-serif;
-  font-size: 0.68rem;
-  line-height: 1.55;
-}
-
-@media (min-width: 860px) {
+@media (min-width: 980px) {
   .app-nav {
     display: flex;
   }
@@ -275,20 +213,6 @@
     display: none !important;
   }
 
-  .app-footer-main {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    align-items: start;
-  }
-
-  .app-footer-links {
-    justify-content: flex-end;
-    padding-top: 0.25rem;
-  }
-
-  .app-footer-bottom {
-    flex-direction: row;
-    justify-content: space-between;
-  }
 }
 
 @media (max-width: 420px) {

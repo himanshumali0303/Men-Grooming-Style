@@ -1,22 +1,17 @@
 import { createFaceLandmarker } from "../utils/faceLandmarker.js";
-import React, {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFavorites } from "../hooks/useFavorites.js";
 import { classifyFaceShapeFromLandmarks } from "../utils/faceShapeClassifier.js";
 import BarberGuideCard from "../components/BarberGuideCard.jsx";
 import BeardGuideCard from "../components/BeardGuideCard.jsx";
+import BrandLoader from "../components/BrandLoader.jsx";
 import ConsultationHero from "../components/ConsultationHero.jsx";
+import Seo from "../components/Seo.jsx";
 import { beardRecommendations } from "../data/beardRecommendations.js";
 import { hairstyleRecommendations } from "../data/hairstyleRecommendations.js";
 import {
   Bookmark,
   Camera,
-  Check,
   ClipboardList,
   Image as ImageIcon,
   ScanFace,
@@ -27,6 +22,27 @@ import {
 } from "lucide-react";
 import "../styles/FindMyStyle.css";
 import "../styles/consultation-hero.css";
+
+const HOME_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: "StyleMyLook",
+      description:
+        "Men's hairstyle and beard recommendations shaped around face shape, hair texture, and barber-ready detail.",
+    },
+    {
+      "@type": "WebApplication",
+      name: "StyleMyLook",
+      applicationCategory: "LifestyleApplication",
+      operatingSystem: "Any",
+      description:
+        "A browser-based men's grooming consultation with face-shape guidance, hairstyle and beard recommendations, and printable barber guides.",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    },
+  ],
+};
 
 const faceShapes = [
   {
@@ -203,13 +219,7 @@ function StyleCardImage({ item }) {
   );
 }
 
-function StyleCard({
-  item,
-  active = false,
-  onSelect,
-  variant = "grid",
-  cardRef,
-}) {
+function StyleCard({ item, active = false, onSelect }) {
   const isBeard = item.type === "beard";
   const maintenanceLabel = isBeard
     ? item.maintenance
@@ -217,9 +227,8 @@ function StyleCard({
 
   return (
     <article
-      ref={cardRef}
       data-style-card
-      className={`style-card style-card--${variant}${active ? " is-active" : ""}`}
+      className={`style-card${active ? " is-active" : ""}`}
     >
       <div className="style-card-media">
         <StyleCardImage item={item} />
@@ -229,27 +238,20 @@ function StyleCard({
           <h4>{item.name}</h4>
           <span className="style-card-badge">{maintenanceLabel}</span>
         </div>
-        {variant === "grid" ? (
-          <button
-            type="button"
-            onClick={(event) => onSelect(item, event)}
-            aria-pressed={active}
-            className={`style-select-btn${active ? " is-selected" : ""}`}
-          >
-            {active
-              ? isBeard
-                ? "Selected Beard"
-                : "Selected Style"
-              : isBeard
-                ? "Select Beard"
-                : "Select Style"}
-          </button>
-        ) : (
-          <span className="style-selected-label">
-            <Check size={15} aria-hidden="true" />
-            Selected style
-          </span>
-        )}
+        <button
+          type="button"
+          onClick={() => onSelect(item)}
+          aria-pressed={active}
+          className={`style-select-btn${active ? " is-selected" : ""}`}
+        >
+          {active
+            ? isBeard
+              ? "Selected Beard"
+              : "Selected Style"
+            : isBeard
+              ? "Select Beard"
+              : "Select Style"}
+        </button>
       </div>
     </article>
   );
@@ -281,9 +283,9 @@ export default function FindMyStyle() {
   const streamRef = useRef(null);
   const imgRef = useRef(null);
   const landmarkerRef = useRef(null);
-  const hairStageRef = useRef(null);
-  const beardStageRef = useRef(null);
-  const flightRef = useRef(null);
+  const hairGuideRef = useRef(null);
+  const beardGuideRef = useRef(null);
+  const pendingGuideRef = useRef(null);
   const [activeShape, setActiveShape] = useState("oval");
   const [preview, setPreview] = useState(null);
   const [previewError, setPreviewError] = useState(false);
@@ -584,14 +586,8 @@ export default function FindMyStyle() {
     setDetectMsg("");
   };
 
-  const selectStyle = (item, event) => {
-    const card = event.currentTarget.closest("[data-style-card]");
-    if (card) {
-      flightRef.current = {
-        type: item.type,
-        rect: card.getBoundingClientRect(),
-      };
-    }
+  const selectStyle = (item) => {
+    pendingGuideRef.current = item.type;
     setSelected(item);
     if (item.type === "beard") {
       setSelectedBeard(item);
@@ -600,55 +596,24 @@ export default function FindMyStyle() {
     }
   };
 
-  useLayoutEffect(() => {
-    const flight = flightRef.current;
-    if (!flight) return;
+  useEffect(() => {
+    const type = pendingGuideRef.current;
+    if (!type) return;
 
-    const node =
-      flight.type === "beard" ? beardStageRef.current : hairStageRef.current;
-    flightRef.current = null;
+    const node = type === "beard" ? beardGuideRef.current : hairGuideRef.current;
     if (!node) return;
 
+    pendingGuideRef.current = null;
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    const scrollToStage = () => {
-      requestAnimationFrame(() => {
-        const target = node.closest(".selected-guide-block") || node;
-        target.scrollIntoView({
-          behavior: reducedMotion ? "auto" : "smooth",
-          block: "start",
-        });
+    requestAnimationFrame(() => {
+      node.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
       });
-    };
-
-    if (!reducedMotion && typeof node.animate === "function") {
-      const last = node.getBoundingClientRect();
-      const deltaX = flight.rect.left - last.left;
-      const deltaY = flight.rect.top - last.top;
-      const scaleX = flight.rect.width / last.width;
-      const scaleY = flight.rect.height / last.height;
-      const animation = node.animate(
-        [
-          {
-            transform: `translate(${deltaX}px, ${deltaY}px) scale(${scaleX}, ${scaleY})`,
-            transformOrigin: "top left",
-          },
-          { transform: "none", transformOrigin: "top left" },
-        ],
-        {
-          duration: 640,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        },
-      );
-      animation.onfinish = () => {
-        animation.cancel();
-        scrollToStage();
-      };
-    } else {
-      scrollToStage();
-    }
+    });
   }, [selectedHairstyle, selectedBeard]);
 
   const downloadGuide = () => {
@@ -696,17 +661,23 @@ export default function FindMyStyle() {
 
   return (
     <main className="sml-dark min-h-screen">
+      <Seo
+        title="StyleMyLook — Men's Hairstyle & Beard Recommendations"
+        description="Find hairstyles and beard styles for your face shape. Compare consultation ideas, review barber-ready details, and save a guide for your next appointment."
+        path="/"
+        jsonLd={HOME_JSON_LD}
+      />
+      <ConsultationHero
+        faceShapes={faceShapes}
+        activeShape={activeShape}
+        onSelectShape={applyFaceShape}
+        onUploadPhoto={() => openPhotoStep(openFile)}
+        onOpenCamera={() => openPhotoStep(openCamera)}
+      />
       <section
         id="find-my-style"
         className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8"
       >
-        <ConsultationHero
-          faceShapes={faceShapes}
-          activeShape={activeShape}
-          onSelectShape={applyFaceShape}
-          onUploadPhoto={() => openPhotoStep(openFile)}
-          onOpenCamera={() => openPhotoStep(openCamera)}
-        />
         <section className="how-it-works" aria-labelledby="how-it-works-title">
           <div className="how-it-works-head">
             <span className="how-it-works-eyebrow">Your Consultation</span>
@@ -843,15 +814,24 @@ export default function FindMyStyle() {
                     {cameraError}
                   </p>
                 )}
-                {(detecting || detectMsg) && (
-                  <p
-                    className={`step2-feedback-status ${detecting ? "is-detecting" : ""}`}
-                    role="status"
-                  >
-                    <span className="step2-status-dot" aria-hidden="true" />
-                    {detecting ? "Detecting face..." : detectMsg}
-                  </p>
-                )}
+                {detecting || detectMsg ? (
+                  detecting ||
+                  detectMsg === "Loading face detection model..." ||
+                  detectMsg === "Loading image..." ||
+                  detectMsg === "Processing captured photo..." ||
+                  detectMsg === "Analyzing image..." ? (
+                    <BrandLoader
+                      variant="inline"
+                      label="Grooming Your Experience"
+                      className="step2-brand-loader"
+                    />
+                  ) : (
+                    <p className="step2-feedback-status" role="status">
+                      <span className="step2-status-dot" aria-hidden="true" />
+                      {detectMsg}
+                    </p>
+                  )
+                ) : null}
               </div>
 
               <p className="step2-privacy">
@@ -1015,7 +995,6 @@ export default function FindMyStyle() {
               <div className="style-grid">
                 {styles
                   .filter((s) => s.type === "hairstyle")
-                  .filter((item) => item.id !== selectedHairstyle?.id)
                   .map((item) => (
                     <StyleCard
                       key={item.id}
@@ -1039,9 +1018,7 @@ export default function FindMyStyle() {
                 Recommend Beard
               </h3>
               <div className="style-grid">
-                {beardMatches
-                  .filter((item) => item.id !== selectedBeard?.id)
-                  .map((item) => (
+                {beardMatches.map((item) => (
                     <StyleCard
                       key={item.id}
                       item={item}
@@ -1059,13 +1036,7 @@ export default function FindMyStyle() {
           </div>
 
           {selectedHairstyle && (
-            <div className="selected-guide-block">
-              <StyleCard
-                item={selectedHairstyle}
-                active
-                variant="selected"
-                cardRef={hairStageRef}
-              />
+            <div className="selected-guide-block" ref={hairGuideRef}>
               <BarberGuideCard
                 hairstyle={selectedHairstyle}
                 faceShape={activeShape}
@@ -1078,13 +1049,7 @@ export default function FindMyStyle() {
           )}
 
           {selectedBeard && (
-            <div className="selected-guide-block">
-              <StyleCard
-                item={selectedBeard}
-                active
-                variant="selected"
-                cardRef={beardStageRef}
-              />
+            <div className="selected-guide-block" ref={beardGuideRef}>
               <BeardGuideCard
                 beard={selectedBeard}
                 faceShape={activeShape}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { ArrowLeft, Bookmark, X } from 'lucide-react'
 import { useFavorites } from '../hooks/useFavorites.js'
 import { Link } from 'react-router-dom'
+import Seo from '../components/Seo.jsx'
 import BarberGuideCard from '../components/BarberGuideCard.jsx'
 import BeardGuideCard from '../components/BeardGuideCard.jsx'
 import { hairstyleRecommendations } from '../data/hairstyleRecommendations.js'
@@ -194,6 +195,12 @@ export default function Favorites() {
     const isBeard = detail.type === 'beard'
     return (
       <main className="guides-dark min-h-screen">
+      <Seo
+        title="My Guides | StyleMyLook"
+        description="Your saved hairstyle and beard guides."
+        path="/favorites"
+        noindex
+      />
         <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <header className="guides-detail-header">
             <button
@@ -236,6 +243,12 @@ export default function Favorites() {
 
   return (
     <main className="guides-dark min-h-screen">
+      <Seo
+        title="My Guides | StyleMyLook"
+        description="Your saved hairstyle and beard guides."
+        path="/favorites"
+        noindex
+      />
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <header className="guides-header">
           <div>

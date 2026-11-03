@@ -1,4 +1,5 @@
 import React from 'react'
+import Seo from '../components/Seo.jsx'
 import { celebrityShapes } from '../data/celebrities.js'
 import '../styles/celebrities.css'
 
@@ -37,9 +38,23 @@ function CelebrityCard({ celeb, shapeName }) {
   )
 }
 
+const CELEBRITIES_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Celebrity Face Shape References',
+  description:
+    'Celebrity grooming references grouped by face shape for comparison and inspiration.',
+}
+
 export default function Celebrities() {
   return (
     <main className="celebrities-page">
+      <Seo
+        title="Celebrity Face Shape References | StyleMyLook"
+        description="Compare celebrity grooming references across oval, round, square, heart, diamond, oblong, and triangle face shapes."
+        path="/celebrities"
+        jsonLd={CELEBRITIES_JSON_LD}
+      />
       <div className="mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-6 lg:px-8">
         <header className="celebrities-header">
           <span className="celebrities-eyebrow">Celebrity Style References</span>

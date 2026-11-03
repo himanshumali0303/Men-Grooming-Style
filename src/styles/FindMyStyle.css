@@ -785,6 +785,17 @@
   animation: step2-pulse 1.15s ease-in-out infinite;
 }
 
+.sml-dark .step2-brand-loader {
+  --loader-mark-size: 34px;
+  --loader-gap: 0.6rem;
+  justify-content: flex-start;
+}
+
+.sml-dark .step2-brand-loader .brand-loader-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+}
+
 .sml-dark .step2-privacy {
   display: flex;
   align-items: flex-start;

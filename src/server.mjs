@@ -40,7 +40,10 @@ const STATIC_FILES = new Map([
 ]);
 
 const IMAGES_PREFIX = "/images/";
-const IMAGES_DIR = path.resolve(PUBLIC_DIR, "assest", "images");
+const IMAGES_DIRS = [
+  path.resolve(PUBLIC_DIR, "images"),
+  path.resolve(PUBLIC_DIR, "assest", "images"),
+];
 
 const ASSETS_PREFIX = "/assets/";
 const ASSETS_DIR = path.resolve(PUBLIC_DIR, "assest");
@@ -1009,14 +1012,8 @@ function sendStaticNotFound(res, method) {
 function serveImage(res, method, pathname) {
   const name = pathname.slice(IMAGES_PREFIX.length);
 
-  if (!name || name.includes("/") || name.includes("\\") || name.includes("")) {
+  if (!name || name.includes("/") || name.includes("\\") || name.includes(" ")) {
     sendStaticNotFound(res, method);
-    return;
-  }
-
-  const filePath = path.resolve(IMAGES_DIR, name);
-  if (!filePath.startsWith(IMAGES_DIR + path.sep)) {
-    sendError(res, 400, "invalid_request", "Invalid path.");
     return;
   }
 
@@ -1027,15 +1024,27 @@ function serveImage(res, method, pathname) {
   }
 
   let content;
-  try {
-    content = readFileSync(filePath);
-  } catch (err) {
-    if (err && err.code === "ENOENT") {
-      sendStaticNotFound(res, method);
+  for (const imagesDir of IMAGES_DIRS) {
+    const filePath = path.resolve(imagesDir, name);
+    if (!filePath.startsWith(imagesDir + path.sep)) {
+      sendError(res, 400, "invalid_request", "Invalid path.");
       return;
     }
-    console.error(err);
-    sendError(res, 500, "internal_error", "Internal server error.");
+
+    try {
+      content = readFileSync(filePath);
+      break;
+    } catch (err) {
+      if (!err || err.code !== "ENOENT") {
+        console.error(err);
+        sendError(res, 500, "internal_error", "Internal server error.");
+        return;
+      }
+    }
+  }
+
+  if (!content) {
+    sendStaticNotFound(res, method);
     return;
   }
 

@@ -10,10 +10,6 @@ export default defineConfig({
         target: 'http://localhost:5173/',
         changeOrigin: true,
       },
-      '/images': {
-        target: 'http://localhost:5173/',
-        changeOrigin: true,
-      },
     },
   },
 })

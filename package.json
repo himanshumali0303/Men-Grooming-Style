@@ -9,6 +9,7 @@
     "seed": "node src/seed.mjs",
     "test": "node --test \"test/**/*.test.mjs\"",
     "dev": "vite",
+    "prebuild": "node scripts/generate-seo.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },
