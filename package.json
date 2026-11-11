@@ -9,7 +9,9 @@
     "seed": "node src/seed.mjs",
     "test": "node --test \"test/**/*.test.mjs\"",
     "dev": "vite",
-    "prebuild": "node scripts/generate-seo.mjs",
+    "assets:beards": "node scripts/generate-beard-assets.mjs",
+    "assets:hairstyles": "node scripts/generate-hairstyle-assets.mjs",
+    "prebuild": "node scripts/generate-hairstyle-assets.mjs && node scripts/generate-seo.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },

@@ -9,6 +9,7 @@ import {
   Scissors,
   Sparkles,
 } from "lucide-react";
+import BeardAngleMedia from "./BeardAngleMedia.jsx";
 import "../styles/barber-guide-card.css";
 import "../styles/beard-guide-card.css";
 
@@ -484,17 +485,11 @@ export default function BeardGuideCard({
   onSave,
   showSave = true,
 }) {
-  const [imageSrc, setImageSrc] = useState(() =>
-    resolveImageSrc(beard.imageUrl),
-  );
-  const [imageFailed, setImageFailed] = useState(false);
   const [exportState, setExportState] = useState("idle");
 
   useEffect(() => {
-    setImageSrc(resolveImageSrc(beard.imageUrl));
-    setImageFailed(false);
     setExportState("idle");
-  }, [beard.id, beard.imageUrl]);
+  }, [beard.id]);
 
   const faceShapeLabel =
     FACE_SHAPE_LABELS[faceShape] || faceShape || "Not specified";
@@ -564,30 +559,12 @@ export default function BeardGuideCard({
       </header>
 
       <div className="bgc-layout">
-        <figure className="bgc-media">
-          {!imageSrc || imageFailed ? (
-            <div
-              className="bgc-media-fallback"
-              role="img"
-              aria-label={`${beard.name} reference image unavailable`}
-            >
-              <Scissors size={34} aria-hidden="true" />
-              <span>Reference image unavailable</span>
-            </div>
-          ) : (
-            <img
-              src={imageSrc}
-              alt={`${beard.name} beard reference`}
-              loading="lazy"
-              onError={() => {
-                if (imageSrc !== beard.imageUrl) {
-                  setImageSrc(beard.imageUrl);
-                } else {
-                  setImageFailed(true);
-                }
-              }}
-            />
-          )}
+        <figure className="bgc-media bgc-media--angles">
+          <BeardAngleMedia
+            faceShape={faceShape}
+            name={beard.name}
+            variant="guide"
+          />
           <figcaption>
             <span>Selected beard</span>
             <strong>{beard.name}</strong>

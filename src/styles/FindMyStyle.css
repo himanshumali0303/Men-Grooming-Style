@@ -1220,6 +1220,29 @@
   object-position: center;
 }
 
+.sml-dark .style-card-media--beard {
+  display: block;
+  aspect-ratio: 16 / 11;
+  min-height: 180px;
+  padding: 0.4rem;
+}
+
+.sml-dark .style-card-media--beard img {
+  object-fit: cover;
+}
+
+.sml-dark .style-card-media--beard .beard-angle-media {
+  height: 100%;
+}
+
+.sml-dark .style-card-media--hairstyle {
+  padding: 0.4rem;
+}
+
+.sml-dark .style-card-media--hairstyle .hairstyle-angle-media {
+  height: 100%;
+}
+
 .sml-dark .style-card-image-fallback {
   padding: 1rem;
   color: var(--sml-muted) !important;

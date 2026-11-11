@@ -456,6 +456,14 @@
   object-fit: contain;
 }
 
+.content-detail-media--angles {
+  padding: 0.55rem;
+}
+
+.content-detail-media--angles img {
+  object-fit: cover;
+}
+
 .content-detail-body {
   display: flex;
   flex-direction: column;

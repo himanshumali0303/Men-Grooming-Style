@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Bookmark,
   BookmarkCheck,
@@ -9,6 +9,7 @@ import {
   Scissors,
   Sparkles,
 } from "lucide-react";
+import HairstyleAngleMedia from "./HairstyleAngleMedia.jsx";
 import "../styles/barber-guide-card.css";
 
 const FACE_SHAPE_LABELS = {
@@ -475,17 +476,7 @@ export default function BarberGuideCard({
   onSave,
   showSave = true,
 }) {
-  const [imageSrc, setImageSrc] = useState(() =>
-    resolveImageSrc(hairstyle.imageUrl),
-  );
-  const [imageFailed, setImageFailed] = useState(false);
   const [exportState, setExportState] = useState("idle");
-
-  useEffect(() => {
-    setImageSrc(resolveImageSrc(hairstyle.imageUrl));
-    setImageFailed(false);
-    setExportState("idle");
-  }, [hairstyle.id, hairstyle.imageUrl]);
 
   const faceShapeLabel = FACE_SHAPE_LABELS[faceShape] || faceShape || "Not specified";
   const recommendedShapes = getRecommendedFaceShapes(hairstyle);
@@ -526,7 +517,10 @@ export default function BarberGuideCard({
   };
 
   return (
-    <section className="barber-guide-card" aria-labelledby="barber-guide-card-title">
+    <section
+      className="barber-guide-card barber-guide-card--hairstyle"
+      aria-labelledby="barber-guide-card-title"
+    >
       <header className="bgc-header">
         <div>
           <span className="bgc-eyebrow">
@@ -546,26 +540,12 @@ export default function BarberGuideCard({
       </header>
 
       <div className="bgc-layout">
-        <figure className="bgc-media">
-          {imageFailed ? (
-            <div className="bgc-media-fallback" role="img" aria-label={`${hairstyle.name} reference image unavailable`}>
-              <Scissors size={34} aria-hidden="true" />
-              <span>Reference image unavailable</span>
-            </div>
-          ) : (
-            <img
-              src={imageSrc}
-              alt={`${hairstyle.name} hairstyle reference`}
-              loading="lazy"
-              onError={() => {
-                if (imageSrc !== hairstyle.imageUrl) {
-                  setImageSrc(hairstyle.imageUrl);
-                } else {
-                  setImageFailed(true);
-                }
-              }}
-            />
-          )}
+        <figure className="bgc-media bgc-media--angles">
+          <HairstyleAngleMedia
+            faceShape={faceShape}
+            name={hairstyle.name}
+            variant="guide"
+          />
           <figcaption>
             <span>Selected hairstyle</span>
             <strong>{hairstyle.name}</strong>

@@ -1,0 +1,137 @@
+.hairstyle-angle-media {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 0.45rem;
+}
+
+.hairstyle-angle-media--card {
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hairstyle-angle-media--guide {
+  height: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.hairstyle-angle-frame {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(212, 173, 104, 0.2);
+  border-radius: 10px;
+  background: #121214;
+}
+
+.hairstyle-angle-frame--card {
+  border-radius: 8px;
+}
+
+.hairstyle-angle-frame--guide {
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+}
+
+.hairstyle-angle-frame img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.hairstyle-angle-frame img.is-loaded {
+  opacity: 1;
+}
+
+.hairstyle-angle-placeholder {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.5rem;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(212, 173, 104, 0.13), transparent 48%),
+    #171718;
+  color: #c7a46a;
+  text-align: center;
+}
+
+.hairstyle-angle-placeholder strong {
+  color: #d9c291;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.hairstyle-angle-placeholder span {
+  color: #8f887d;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.52rem;
+  line-height: 1.25;
+}
+
+.hairstyle-angle-label {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.28rem;
+  left: 0.3rem;
+  overflow: hidden;
+  padding: 0.18rem 0.22rem;
+  border-radius: 4px;
+  background: rgba(10, 10, 11, 0.9);
+  color: #c7a46a;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.46rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hairstyle-angle-media--guide .hairstyle-angle-label {
+  top: 0.42rem;
+  right: auto;
+  bottom: auto;
+  left: 0.42rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid rgba(212, 173, 104, 0.3);
+  border-radius: 999px;
+  background: rgba(10, 10, 11, 0.82);
+  font-size: 0.5rem;
+}
+
+.hairstyle-angle-media--guide .hairstyle-angle-placeholder strong {
+  font-size: 0.7rem;
+}
+
+@media (max-width: 520px) {
+  .hairstyle-angle-media--guide {
+    gap: 0.35rem;
+  }
+
+  .hairstyle-angle-placeholder span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hairstyle-angle-frame img {
+    transition: none;
+  }
+}

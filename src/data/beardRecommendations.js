@@ -1,10 +1,10 @@
 const BEARD_IMAGES = {
-  corporate: "/assest/Beards/oval/oval-corporate.png",
-  full: "/assest/Beards/oval/oval-full%20beard.png",
-  goatee: "/assest/Beards/oval/oval-goatee.png",
-  moustache: "/assest/Beards/oval/oval-mustache.png",
-  stubble: "/assest/Beards/oval/oval-stubble.png",
-  vanDyke: "/assest/Beards/oval/oval-van%20dyke.png",
+  corporate: "/assest/Beards/Oval/oval-corporate.png",
+  full: "/assest/Beards/Oval/oval-full%20beard.png",
+  goatee: "/assest/Beards/Oval/oval-goatee.png",
+  moustache: "/assest/Beards/Oval/oval-mustache.png",
+  stubble: "/assest/Beards/Oval/oval-stubble.png",
+  vanDyke: "/assest/Beards/Oval/oval-van%20dyke.png",
 };
 
 const BASE_GROOMING = {

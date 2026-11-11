@@ -2,7 +2,7 @@ export const beardStyles = [
   {
     id: 'bd-clean-shave',
     name: 'Clean Shave',
-    imageUrl: '/assest/Beards/oval/oval-mustache.png',
+    imageUrl: '/assest/Beards/Oval/oval-mustache.png',
     description: 'Crisp, clean look with defined edges.',
     faceShapes: ['oval', 'heart', 'diamond'],
     beardLength: 'none',
@@ -18,7 +18,7 @@ export const beardStyles = [
   {
     id: 'bd-stubble',
     name: 'Sharp Stubble',
-    imageUrl: '/assest/Beards/oval/oval-stubble.png',
+    imageUrl: '/assest/Beards/Oval/oval-stubble.png',
     description: 'Uniform short shadow for a rugged look.',
     faceShapes: ['oval', 'square', 'triangle'],
     beardLength: '1–3mm',
@@ -34,7 +34,7 @@ export const beardStyles = [
   {
     id: 'bd-short-beard',
     name: 'Short Beard',
-    imageUrl: '/assest/Beards/oval/oval-corporate.png',
+    imageUrl: '/assest/Beards/Oval/oval-corporate.png',
     description: 'Neat, controlled length for a polished look.',
     faceShapes: ['oval', 'square', 'diamond'],
     beardLength: '3–6mm',
@@ -50,7 +50,7 @@ export const beardStyles = [
   {
     id: 'bd-full-beard',
     name: 'Full Beard',
-    imageUrl: '/assest/Beards/oval/oval-full beard.png',
+    imageUrl: '/assest/Beards/Oval/oval-full beard.png',
     description: 'Thicker coverage with refined shaping.',
     faceShapes: ['oval', 'square', 'triangle'],
     beardLength: '10–20mm',
@@ -66,7 +66,7 @@ export const beardStyles = [
   {
     id: 'bd-goatee',
     name: 'Goatee Style',
-    imageUrl: '/assest/Beards/oval/oval-goatee.png',
+    imageUrl: '/assest/Beards/Oval/oval-goatee.png',
     description: 'Focused coverage around chin and lips.',
     faceShapes: ['oval', 'diamond', 'heart'],
     beardLength: '3–8mm',
@@ -82,7 +82,7 @@ export const beardStyles = [
   {
     id: 'bd-van-dyke',
     name: 'Van Dyke Beard',
-    imageUrl: '/assest/Beards/oval/oval-van dyke.png',
+    imageUrl: '/assest/Beards/Oval/oval-van dyke.png',
     description: 'Detached pointed goatee with floating mustache.',
     faceShapes: ['oval', 'diamond'],
     beardLength: '3–6mm',

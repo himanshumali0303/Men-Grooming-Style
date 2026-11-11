@@ -5,12 +5,12 @@ const FONT_STACK =
   "Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 const beardsDatabase = [
-  { id: "b1", name: "Corporate Beard", faceShape: "Oval", imageUrl: "/assest/Beards/oval/oval-corporate.png", description: "Neat, medium-density beard contouring the lower jawline cleanly." },
-  { id: "b2", name: "Full Beard", faceShape: "Oval", imageUrl: "/assest/Beards/oval/oval-full beard.png", description: "Thick, full coverage style optimizing maximum masculine structure." },
-  { id: "b3", name: "Goatee Style", faceShape: "Oval", imageUrl: "/assest/Beards/oval/oval-goatee.png", description: "Classic pointed chin layout connected smoothly around the lips." },
-  { id: "b4", name: "Classic Mustache", faceShape: "Oval", imageUrl: "/assest/Beards/oval/oval-mustache.png", description: "Prominent upper lip hair paired with clean-shaven cheeks." },
-  { id: "b5", name: "Sharp Stubble", faceShape: "Oval", imageUrl: "/assest/Beards/oval/oval-stubble.png", description: "A dark uniform 3-day shadow outline giving a rugged look." },
-  { id: "b6", name: "Van Dyke Beard", faceShape: "Oval", imageUrl: "/assest/Beards/oval/oval-van dyke.png", description: "Sleek detached pointed goatee paired with a floating mustache." }
+  { id: "b1", name: "Corporate Beard", faceShape: "Oval", imageUrl: "/assest/Beards/Oval/oval-corporate.png", description: "Neat, medium-density beard contouring the lower jawline cleanly." },
+  { id: "b2", name: "Full Beard", faceShape: "Oval", imageUrl: "/assest/Beards/Oval/oval-full beard.png", description: "Thick, full coverage style optimizing maximum masculine structure." },
+  { id: "b3", name: "Goatee Style", faceShape: "Oval", imageUrl: "/assest/Beards/Oval/oval-goatee.png", description: "Classic pointed chin layout connected smoothly around the lips." },
+  { id: "b4", name: "Classic Mustache", faceShape: "Oval", imageUrl: "/assest/Beards/Oval/oval-mustache.png", description: "Prominent upper lip hair paired with clean-shaven cheeks." },
+  { id: "b5", name: "Sharp Stubble", faceShape: "Oval", imageUrl: "/assest/Beards/Oval/oval-stubble.png", description: "A dark uniform 3-day shadow outline giving a rugged look." },
+  { id: "b6", name: "Van Dyke Beard", faceShape: "Oval", imageUrl: "/assest/Beards/Oval/oval-van dyke.png", description: "Sleek detached pointed goatee paired with a floating mustache." }
 ];
 
 const SECTION_CONFIG = [

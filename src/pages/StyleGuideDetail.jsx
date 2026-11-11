@@ -1,9 +1,11 @@
 import React from "react";
 import { Link, useParams } from "react-router-dom";
 import BarberGuideCard from "../components/BarberGuideCard.jsx";
+import BeardAngleMedia from "../components/BeardAngleMedia.jsx";
 import BeardGuideCard from "../components/BeardGuideCard.jsx";
 import Seo from "../components/Seo.jsx";
 import { faceShapes } from "../data/faceShapes.js";
+import { getBeardFrontImage } from "../data/beardImages.js";
 import {
   getBeardBySlug,
   getBeardsForShape,
@@ -85,7 +87,11 @@ export default function StyleGuideDetail({ type }) {
         title={`${style.name} — ${typeLabel} Guide | StyleMyLook`}
         description={style.description}
         path={`${basePath}/${style.slug}`}
-        image={imageSrc(style.imageUrl)}
+        image={
+          isBeard
+            ? getBeardFrontImage(faceShape, style) || imageSrc(style.imageUrl)
+            : imageSrc(style.imageUrl)
+        }
         type="article"
         jsonLd={jsonLd}
       />
@@ -98,8 +104,18 @@ export default function StyleGuideDetail({ type }) {
         </nav>
 
         <header className="content-detail">
-          <div className="content-detail-media">
-            {style.imageUrl ? (
+          <div
+            className={`content-detail-media${
+              isBeard ? " content-detail-media--angles" : ""
+            }`}
+          >
+            {isBeard ? (
+              <BeardAngleMedia
+                faceShape={faceShape}
+                name={style.name}
+                variant="detail"
+              />
+            ) : style.imageUrl ? (
               <img
                 src={imageSrc(style.imageUrl)}
                 alt={`${style.name} ${typeLabel.toLowerCase()} reference`}

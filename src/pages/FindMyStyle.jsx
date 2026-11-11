@@ -4,6 +4,8 @@ import { useFavorites } from "../hooks/useFavorites.js";
 import { classifyFaceShapeFromLandmarks } from "../utils/faceShapeClassifier.js";
 import BarberGuideCard from "../components/BarberGuideCard.jsx";
 import BeardGuideCard from "../components/BeardGuideCard.jsx";
+import BeardAngleMedia from "../components/BeardAngleMedia.jsx";
+import HairstyleAngleMedia from "../components/HairstyleAngleMedia.jsx";
 import BrandLoader from "../components/BrandLoader.jsx";
 import ConsultationHero from "../components/ConsultationHero.jsx";
 import Seo from "../components/Seo.jsx";
@@ -191,35 +193,7 @@ function formatMaintenanceBadge(value) {
   return level === "MEDIUM" ? "MID" : level;
 }
 
-function resolveStyleImageSrc(path) {
-  if (!path) return "";
-  return path.startsWith("/assets/")
-    ? path.replace("/assets/", "/assest/")
-    : path;
-}
-
-function StyleCardImage({ item }) {
-  const [failed, setFailed] = useState(false);
-
-  if (!item.imageUrl || failed) {
-    return (
-      <span className="style-card-image-fallback">
-        Reference image unavailable
-      </span>
-    );
-  }
-
-  return (
-    <img
-      src={resolveStyleImageSrc(item.imageUrl)}
-      alt={item.name}
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
-  );
-}
-
-function StyleCard({ item, active = false, onSelect }) {
+function StyleCard({ item, active = false, faceShape, onSelect }) {
   const isBeard = item.type === "beard";
   const maintenanceLabel = isBeard
     ? item.maintenance
@@ -230,8 +204,22 @@ function StyleCard({ item, active = false, onSelect }) {
       data-style-card
       className={`style-card${active ? " is-active" : ""}`}
     >
-      <div className="style-card-media">
-        <StyleCardImage item={item} />
+      <div
+        className={`style-card-media${
+          isBeard
+            ? " style-card-media--beard"
+            : " style-card-media--hairstyle"
+        }`}
+      >
+        {isBeard ? (
+          <BeardAngleMedia faceShape={faceShape} name={item.name} variant="card" />
+        ) : (
+          <HairstyleAngleMedia
+            faceShape={faceShape}
+            name={item.name}
+            variant="card"
+          />
+        )}
       </div>
       <div className="style-card-body">
         <div className="style-card-heading">
@@ -999,6 +987,7 @@ export default function FindMyStyle() {
                     <StyleCard
                       key={item.id}
                       item={item}
+                      faceShape={activeShape}
                       active={selectedHairstyle?.id === item.id}
                       onSelect={selectStyle}
                     />
@@ -1022,6 +1011,7 @@ export default function FindMyStyle() {
                     <StyleCard
                       key={item.id}
                       item={item}
+                      faceShape={activeShape}
                       active={selectedBeard?.id === item.id}
                       onSelect={selectStyle}
                     />
