@@ -1,8 +1,0 @@
-User-agent: *
-Allow: /
-
-Disallow: /api/
-Disallow: /admin/
-Disallow: /favorites
-
-Sitemap: https://stylemylook.com/sitemap.xml
