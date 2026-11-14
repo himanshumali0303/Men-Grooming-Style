@@ -62,17 +62,21 @@ export function PremiumProvider({ children }) {
   const [paymentError, setPaymentError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const pendingAuthUpgrade = useRef(false);
+  const pendingPurchasePackId = useRef(null);
 
   const loadPacks = useCallback(async () => {
     setPacksLoading(true);
     setPacksError("");
     try {
       const data = await apiRequest("/premium/packs", { auth: false });
-      setPacks(Array.isArray(data?.results) ? data.results : []);
+      const results = Array.isArray(data?.results) ? data.results : [];
+      setPacks(results);
+      return results;
     } catch (error) {
       setPacksError(
         error?.message || "Premium packs could not be loaded right now.",
       );
+      return [];
     } finally {
       setPacksLoading(false);
     }
@@ -86,6 +90,9 @@ export function PremiumProvider({ children }) {
     }
     if (!user && pendingAuthUpgrade.current && !accountOpen) {
       pendingAuthUpgrade.current = false;
+    }
+    if (!user && pendingPurchasePackId.current && !accountOpen) {
+      pendingPurchasePackId.current = null;
     }
     if (!user) {
       setUpgradeOpen(false);
@@ -206,8 +213,21 @@ export function PremiumProvider({ children }) {
           setSuccessMessage(
             "Payment verified. Your premium guides are now unlocked.",
           );
+        } else {
+          setPaymentError(
+            "Checkout was closed before the payment was completed. You can try again whenever you are ready.",
+          );
         }
       } catch (error) {
+        if (error?.status === 409) {
+          try {
+            await refreshEntitlements();
+          } catch {}
+          setSuccessMessage(
+            "This pack is already active on your account. Your guides are being unlocked.",
+          );
+          return;
+        }
         setPaymentError(
           error?.message || "The payment could not be completed. Please try again.",
         );
@@ -217,6 +237,70 @@ export function PremiumProvider({ children }) {
     },
     [user, openUpgrade, refreshEntitlements],
   );
+
+  const unlockPack = useCallback(
+    async (packId) => {
+      setPaymentError("");
+      setSuccessMessage("");
+
+      if (!packId) {
+        openUpgrade();
+        return;
+      }
+
+      if (!user) {
+        pendingPurchasePackId.current = packId;
+        openAccount();
+        return;
+      }
+
+      setUpgradeOpen(false);
+      let availablePacks = packs;
+      if (availablePacks.length === 0) {
+        availablePacks = await loadPacks();
+      }
+
+      const pack = availablePacks.find(
+        (item) => item.id === packId || item.slug === packId,
+      );
+      if (!pack) {
+        setPaymentError(
+          "This premium pack is not available right now. Please try again shortly.",
+        );
+        return;
+      }
+
+      await purchasePack(pack);
+    },
+    [user, packs, openAccount, openUpgrade, loadPacks, purchasePack],
+  );
+
+  useEffect(() => {
+    if (!user || !pendingPurchasePackId.current) return;
+
+    const packId = pendingPurchasePackId.current;
+    pendingPurchasePackId.current = null;
+
+    const resumePurchase = async () => {
+      let availablePacks = packs;
+      if (availablePacks.length === 0) {
+        availablePacks = await loadPacks();
+      }
+
+      const pack = availablePacks.find(
+        (item) => item.id === packId || item.slug === packId,
+      );
+      if (pack) {
+        await purchasePack(pack);
+      } else {
+        setPaymentError(
+          "This premium pack is not available right now. Please try again shortly.",
+        );
+      }
+    };
+
+    resumePurchase();
+  }, [user, packs, loadPacks, purchasePack]);
 
   const ownedPackIds = useMemo(
     () =>
@@ -242,6 +326,7 @@ export function PremiumProvider({ children }) {
       openUpgrade,
       closeUpgrade,
       purchasePack,
+      unlockPack,
       reloadPacks: loadPacks,
     }),
     [
@@ -257,6 +342,7 @@ export function PremiumProvider({ children }) {
       openUpgrade,
       closeUpgrade,
       purchasePack,
+      unlockPack,
       loadPacks,
     ],
   );

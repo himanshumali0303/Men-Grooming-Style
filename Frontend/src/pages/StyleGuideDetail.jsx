@@ -207,7 +207,7 @@ export default function StyleGuideDetail({ type }) {
             </div>
           </div>
           {isLocked ? (
-            <LockedGuidePanel access={style.access} />
+            <LockedGuidePanel access={style.access} faceShape={faceShape} />
           ) : isBeard ? (
             <BeardGuideCard
               beard={style}

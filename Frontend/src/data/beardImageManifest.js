@@ -43,6 +43,34 @@ export const beardImageManifest = {
     "front": "/assest/Beards/Square/Heavy%20Stubble/Front.jpg",
     "side": "/assest/Beards/Square/Heavy%20Stubble/Side.jpg"
   },
+  "oblong:corporate-beard": {
+    "front": "/assest/Beards/Oblong/Corporate%20Beard/Front.jpg",
+    "side": "/assest/Beards/Oblong/Corporate%20Beard/Side.jpg"
+  },
+  "oblong:full-rounded-beard": {
+    "front": "/assest/Beards/Oblong/Full%20Rounded%20Beard/Front.jpg",
+    "side": "/assest/Beards/Oblong/Full%20Rounded%20Beard/Side.jpg"
+  },
+  "oblong:heavy-stubble": {
+    "front": "/assest/Beards/Oblong/Heavy%20Stubble/Front.jpg",
+    "side": "/assest/Beards/Oblong/Heavy%20Stubble/Side.jpg"
+  },
+  "oblong:mutton-chops": {
+    "front": "/assest/Beards/Oblong/Mutton%20Chops/Front.jpg",
+    "side": "/assest/Beards/Oblong/Mutton%20Chops/Side.jpg"
+  },
+  "oblong:natural-full-beard": {
+    "front": "/assest/Beards/Oblong/Natural%20Full%20Beard/Front.jpg",
+    "side": "/assest/Beards/Oblong/Natural%20Full%20Beard/Side.jpg"
+  },
+  "oblong:rounded-short-full-beard": {
+    "front": "/assest/Beards/Oblong/Rounded%20Short%20Full%20Beard/Front.jpg",
+    "side": "/assest/Beards/Oblong/Rounded%20Short%20Full%20Beard/Side.jpg"
+  },
+  "oblong:short-beard-with-full-cheeks": {
+    "front": "/assest/Beards/Oblong/Short%20Beard%20with%20Full%20Cheeks/Front.jpg",
+    "side": "/assest/Beards/Oblong/Short%20Beard%20with%20Full%20Cheeks/Side.jpg"
+  },
   "round:anchor-beard": {
     "front": "/assest/Beards/Round/Anchor%20Beard/Front.jpg",
     "side": "/assest/Beards/Round/Anchor%20Beard/Side.jpg"

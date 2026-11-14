@@ -231,6 +231,64 @@
   line-height: 1.7;
 }
 
+.premium-lock-pack {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.8rem;
+  margin-top: 0.9rem;
+  border: 1px solid rgba(212, 173, 104, 0.26);
+  border-radius: 10px;
+  padding: 0.62rem 0.78rem;
+  background: rgba(212, 173, 104, 0.07);
+  color: #ddd6c9;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.82rem;
+}
+
+.premium-lock-pack strong {
+  color: #f0d7a2;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+
+.premium-lock-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #f0d7a2;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.premium-lock-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-top: 0.8rem !important;
+  font-size: 0.8rem !important;
+  line-height: 1.5 !important;
+}
+
+.premium-lock-status svg {
+  flex: 0 0 auto;
+  margin-top: 0.12rem;
+}
+
+.premium-lock-status--error {
+  color: #f0b4a6 !important;
+}
+
+.premium-lock-status--success {
+  color: #bfd8a8 !important;
+}
+
 .premium-lock-assurance {
   display: flex;
   align-items: center;
@@ -241,8 +299,12 @@
 }
 
 .premium-unlock-btn {
+  display: inline-flex;
   flex: 0 0 auto;
   align-self: center;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   border: 1px solid rgba(212, 173, 104, 0.85);
   border-radius: 11px;
   padding: 0.8rem 1.05rem;
@@ -253,6 +315,11 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   cursor: pointer;
+}
+
+.premium-unlock-btn:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .sml-modal-backdrop {

@@ -310,7 +310,10 @@ export default function Favorites() {
                 onRetry={savedDetail.reload}
               />
             ) : serverLocked ? (
-              <LockedGuidePanel access={savedDetail.data.access} />
+              <LockedGuidePanel
+                access={savedDetail.data.access}
+                faceShape={faceShape}
+              />
             ) : guideItem ? (
               isBeard ? (
                 <BeardGuideCard

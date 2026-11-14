@@ -1063,7 +1063,10 @@ export default function FindMyStyle() {
                   onRetry={hairstyleDetail.reload}
                 />
               ) : hairstyleDetail.data?.access?.state === "locked" ? (
-                <LockedGuidePanel access={hairstyleDetail.data.access} />
+                <LockedGuidePanel
+                  access={hairstyleDetail.data.access}
+                  faceShape={activeShape}
+                />
               ) : hairstyleDetail.data ? (
                 <BarberGuideCard
                   hairstyle={hairstyleDetail.data}
@@ -1095,7 +1098,10 @@ export default function FindMyStyle() {
                   onRetry={beardDetail.reload}
                 />
               ) : beardDetail.data?.access?.state === "locked" ? (
-                <LockedGuidePanel access={beardDetail.data.access} />
+                <LockedGuidePanel
+                  access={beardDetail.data.access}
+                  faceShape={activeShape}
+                />
               ) : beardDetail.data ? (
                 <BeardGuideCard
                   beard={beardDetail.data}
