@@ -27,6 +27,11 @@ def env_int(name, default):
         return default
 
 
+def env_path(name, default):
+    value = os.getenv(name, "").strip()
+    return Path(value) if value else default
+
+
 DEBUG = env_bool("DJANGO_DEBUG", True)
 SECRET_KEY = os.getenv(
     "DJANGO_SECRET_KEY",
@@ -131,9 +136,19 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+MEDIA_URL = "/media/"
+MEDIA_ROOT = env_path("MEDIA_ROOT", BASE_DIR / "media")
+PROTECTED_MEDIA_ROOT = env_path("PROTECTED_MEDIA_ROOT", BASE_DIR / "protected_media")
+IMAGE_MAX_UPLOAD_BYTES = env_int("IMAGE_MAX_UPLOAD_BYTES", 15_000_000)
+IMAGE_OPTIMIZED_MAX_EDGE = env_int("IMAGE_OPTIMIZED_MAX_EDGE", 1600)
+IMAGE_PREVIEW_MAX_EDGE = env_int("IMAGE_PREVIEW_MAX_EDGE", 640)
+IMAGE_OPTIMIZED_QUALITY = env_int("IMAGE_OPTIMIZED_QUALITY", 82)
+IMAGE_PREVIEW_QUALITY = env_int("IMAGE_PREVIEW_QUALITY", 74)
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 APPEND_SLASH = False
-DATA_UPLOAD_MAX_MEMORY_SIZE = env_int("DATA_UPLOAD_MAX_MEMORY_SIZE", 2_500_000)
+DATA_UPLOAD_MAX_MEMORY_SIZE = env_int("DATA_UPLOAD_MAX_MEMORY_SIZE", 25_000_000)
+FILE_UPLOAD_MAX_MEMORY_SIZE = env_int("FILE_UPLOAD_MAX_MEMORY_SIZE", 10_000_000)
 
 AUTH_USER_MODEL = "accounts.User"
 

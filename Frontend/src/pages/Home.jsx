@@ -1,7 +1,12 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import useSiteAssets from '../hooks/useSiteAssets.js'
 
 export default function Home() {
+  const { assets } = useSiteAssets()
+  const heroImage =
+    assets['home.hero']?.imageUrl || assets['hairstyle.texture.straight']?.imageUrl
+
   return (
     <>
       <section className="hero" style={{ background: 'var(--gradient-hero)', borderRadius: 'var(--radius-lg)', padding: 'clamp(2.8rem, 9vw, 6.5rem) clamp(1.5rem, 6vw, 4.5rem)' }}>
@@ -16,9 +21,11 @@ export default function Home() {
             <a className="btn btn-ghost" href="#find-my-style">Find My Face Shape</a>
           </div>
         </div>
-        <div className="hero-media">
-          <img src="/assest/Hairstyles/STRAIGHT.png" alt="Premium men's grooming portrait" />
-        </div>
+        {heroImage && (
+          <div className="hero-media">
+            <img src={heroImage} alt="Premium men's grooming portrait" />
+          </div>
+        )}
       </section>
     </>
   )

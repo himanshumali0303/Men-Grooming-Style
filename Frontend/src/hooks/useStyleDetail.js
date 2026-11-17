@@ -3,17 +3,11 @@ import { apiRequest } from "../lib/api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import {
   entitlementAccessKey,
-  findOwnedShapeForPack,
   normalizeStyle,
   normalizeStyleType,
 } from "../utils/catalog.js";
 
-export default function useStyleDetail(
-  type,
-  slug,
-  faceShape,
-  { resolveOwnedShape = true } = {},
-) {
+export default function useStyleDetail(type, slug, faceShape) {
   const { user, entitlements } = useAuth();
   const styleType = type ? normalizeStyleType(type) : null;
   const [resolvedShape, setResolvedShape] = useState(faceShape || "");
@@ -53,19 +47,7 @@ export default function useStyleDetail(
     })
       .then((response) => {
         if (currentRequest !== requestId.current) return;
-        const next = normalizeStyle(response);
-        if (resolveOwnedShape && next?.access?.state === "locked") {
-          const ownedShape = findOwnedShapeForPack(
-            entitlements,
-            next.access.packId,
-            next.faceShapes,
-          );
-          if (ownedShape && ownedShape !== next.faceShape) {
-            setResolvedShape(ownedShape);
-            return;
-          }
-        }
-        setData(next);
+        setData(normalizeStyle(response));
         setLoading(false);
       })
       .catch((caught) => {
@@ -85,8 +67,6 @@ export default function useStyleDetail(
     user,
     accessKey,
     reloadToken,
-    entitlements,
-    resolveOwnedShape,
   ]);
 
   const reload = useCallback(() => setReloadToken((value) => value + 1), []);

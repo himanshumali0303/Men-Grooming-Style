@@ -9,34 +9,9 @@ import React, {
 } from "react";
 import { useAuth } from "./AuthContext.jsx";
 import { apiRequest } from "../lib/api.js";
+import { loadRazorpayScript } from "../utils/razorpay.js";
 
 const PremiumContext = createContext(null);
-const RAZORPAY_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
-let razorpayScriptPromise = null;
-
-function loadRazorpayScript() {
-  if (typeof window !== "undefined" && window.Razorpay) {
-    return Promise.resolve();
-  }
-  if (!razorpayScriptPromise) {
-    razorpayScriptPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = RAZORPAY_SCRIPT;
-      script.async = true;
-      script.onload = () => resolve();
-      script.onerror = () => {
-        razorpayScriptPromise = null;
-        reject(
-          new Error(
-            "Razorpay checkout could not be loaded. Check your connection and try again.",
-          ),
-        );
-      };
-      document.head.appendChild(script);
-    });
-  }
-  return razorpayScriptPromise;
-}
 
 function createIdempotencyKey() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -46,23 +21,16 @@ function createIdempotencyKey() {
 }
 
 export function PremiumProvider({ children }) {
-  const {
-    user,
-    entitlements,
-    accountOpen,
-    openAccount,
-    refreshEntitlements,
-  } = useAuth();
+  const { user, accountOpen, openAccount, refreshEntitlements } = useAuth();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [packs, setPacks] = useState([]);
   const [packsLoading, setPacksLoading] = useState(false);
   const [packsError, setPacksError] = useState("");
-  const [preferredPackId, setPreferredPackId] = useState(null);
-  const [busyPackId, setBusyPackId] = useState(null);
+  const [busyCardId, setBusyCardId] = useState(null);
   const [paymentError, setPaymentError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const pendingAuthUpgrade = useRef(false);
-  const pendingPurchasePackId = useRef(null);
+  const pendingPurchaseCard = useRef(null);
 
   const loadPacks = useCallback(async () => {
     setPacksLoading(true);
@@ -91,8 +59,8 @@ export function PremiumProvider({ children }) {
     if (!user && pendingAuthUpgrade.current && !accountOpen) {
       pendingAuthUpgrade.current = false;
     }
-    if (!user && pendingPurchasePackId.current && !accountOpen) {
-      pendingPurchasePackId.current = null;
+    if (!user && pendingPurchaseCard.current && !accountOpen) {
+      pendingPurchaseCard.current = null;
     }
     if (!user) {
       setUpgradeOpen(false);
@@ -111,43 +79,50 @@ export function PremiumProvider({ children }) {
     }
   }, [upgradeOpen]);
 
-  const openUpgrade = useCallback(
-    (packId = null) => {
-      setPreferredPackId(packId || null);
-      setPaymentError("");
-      setSuccessMessage("");
-      if (!user) {
-        pendingAuthUpgrade.current = true;
-        openAccount();
-        return;
-      }
-      setUpgradeOpen(true);
-    },
-    [user, openAccount],
-  );
+  const openUpgrade = useCallback(() => {
+    setPaymentError("");
+    setSuccessMessage("");
+    if (!user) {
+      pendingAuthUpgrade.current = true;
+      openAccount();
+      return;
+    }
+    setUpgradeOpen(true);
+  }, [user, openAccount]);
 
   const closeUpgrade = useCallback(() => setUpgradeOpen(false), []);
 
-  const purchasePack = useCallback(
-    async (pack) => {
+  const purchaseCard = useCallback(
+    async (card, options = {}) => {
+      const recommendationId = card?.recommendationId;
+      const styleType = card?.type || card?.styleType;
+      if (!recommendationId || !styleType) {
+        setPaymentError(
+          "This guide could not be identified. Refresh the page and try again.",
+        );
+        return;
+      }
       if (!user) {
-        openUpgrade(pack?.id || null);
+        pendingPurchaseCard.current = { card, options };
+        openAccount();
         return;
       }
 
-      setBusyPackId(pack.id);
+      setBusyCardId(recommendationId);
       setPaymentError("");
       setSuccessMessage("");
 
       try {
-        await loadRazorpayScript();
+        const RazorpayCheckout = await loadRazorpayScript();
         const order = await apiRequest("/payments/razorpay/orders", {
           method: "POST",
-          body: { packId: pack.id },
+          body: { recommendationId, type: styleType },
           headers: { "Idempotency-Key": createIdempotencyKey() },
         });
 
-        if (!order?.razorpayKeyId || !order?.razorpayOrderId) {
+        const checkoutKey =
+          order?.razorpayKeyId || import.meta.env.VITE_RAZORPAY_KEY_ID || "";
+        if (!checkoutKey || !order?.razorpayOrderId) {
           throw new Error(
             "Razorpay is not configured on the server yet. Please try again later.",
           );
@@ -161,12 +136,12 @@ export function PremiumProvider({ children }) {
             callback(value);
           };
 
-          const checkout = new window.Razorpay({
-            key: order.razorpayKeyId,
+          const checkout = new RazorpayCheckout({
+            key: checkoutKey,
             amount: order.amount,
             currency: order.currency,
             name: "StyleMyLook",
-            description: pack.name,
+            description: card.name || "Premium barber guide",
             order_id: order.razorpayOrderId,
             prefill: {
               email: user.email || "",
@@ -206,12 +181,13 @@ export function PremiumProvider({ children }) {
             );
           });
 
+          options.onCheckoutOpen?.();
           checkout.open();
         });
 
         if (result?.verified) {
           setSuccessMessage(
-            "Payment verified. Your premium guides are now unlocked.",
+            "Payment verified. This guide is now unlocked.",
           );
         } else {
           setPaymentError(
@@ -224,7 +200,7 @@ export function PremiumProvider({ children }) {
             await refreshEntitlements();
           } catch {}
           setSuccessMessage(
-            "This pack is already active on your account. Your guides are being unlocked.",
+            "This guide is already unlocked on your account. Refreshing access.",
           );
           return;
         }
@@ -232,85 +208,38 @@ export function PremiumProvider({ children }) {
           error?.message || "The payment could not be completed. Please try again.",
         );
       } finally {
-        setBusyPackId(null);
+        setBusyCardId(null);
       }
     },
-    [user, openUpgrade, refreshEntitlements],
+    [user, openAccount, refreshEntitlements],
   );
 
-  const unlockPack = useCallback(
-    async (packId) => {
+  const unlockCard = useCallback(
+    async (card, options = {}) => {
       setPaymentError("");
       setSuccessMessage("");
-
-      if (!packId) {
-        openUpgrade();
+      if (!card?.recommendationId) {
+        setPaymentError(
+          "This guide cannot be purchased yet. Please choose another premium card.",
+        );
         return;
       }
-
       if (!user) {
-        pendingPurchasePackId.current = packId;
+        pendingPurchaseCard.current = { card, options };
         openAccount();
         return;
       }
-
-      setUpgradeOpen(false);
-      let availablePacks = packs;
-      if (availablePacks.length === 0) {
-        availablePacks = await loadPacks();
-      }
-
-      const pack = availablePacks.find(
-        (item) => item.id === packId || item.slug === packId,
-      );
-      if (!pack) {
-        setPaymentError(
-          "This premium pack is not available right now. Please try again shortly.",
-        );
-        return;
-      }
-
-      await purchasePack(pack);
+      await purchaseCard(card, options);
     },
-    [user, packs, openAccount, openUpgrade, loadPacks, purchasePack],
+    [user, openAccount, purchaseCard],
   );
 
   useEffect(() => {
-    if (!user || !pendingPurchasePackId.current) return;
-
-    const packId = pendingPurchasePackId.current;
-    pendingPurchasePackId.current = null;
-
-    const resumePurchase = async () => {
-      let availablePacks = packs;
-      if (availablePacks.length === 0) {
-        availablePacks = await loadPacks();
-      }
-
-      const pack = availablePacks.find(
-        (item) => item.id === packId || item.slug === packId,
-      );
-      if (pack) {
-        await purchasePack(pack);
-      } else {
-        setPaymentError(
-          "This premium pack is not available right now. Please try again shortly.",
-        );
-      }
-    };
-
-    resumePurchase();
-  }, [user, packs, loadPacks, purchasePack]);
-
-  const ownedPackIds = useMemo(
-    () =>
-      new Set(
-        entitlements
-          .filter((entitlement) => entitlement.status === "active")
-          .map((entitlement) => entitlement.packId),
-      ),
-    [entitlements],
-  );
+    if (!user || !pendingPurchaseCard.current) return;
+    const pending = pendingPurchaseCard.current;
+    pendingPurchaseCard.current = null;
+    purchaseCard(pending.card, pending.options);
+  }, [user, purchaseCard]);
 
   const value = useMemo(
     () => ({
@@ -318,15 +247,13 @@ export function PremiumProvider({ children }) {
       packs,
       packsLoading,
       packsError,
-      preferredPackId,
-      busyPackId,
+      busyCardId,
       paymentError,
       successMessage,
-      ownedPackIds,
       openUpgrade,
       closeUpgrade,
-      purchasePack,
-      unlockPack,
+      purchaseCard,
+      unlockCard,
       reloadPacks: loadPacks,
     }),
     [
@@ -334,15 +261,13 @@ export function PremiumProvider({ children }) {
       packs,
       packsLoading,
       packsError,
-      preferredPackId,
-      busyPackId,
+      busyCardId,
       paymentError,
       successMessage,
-      ownedPackIds,
       openUpgrade,
       closeUpgrade,
-      purchasePack,
-      unlockPack,
+      purchaseCard,
+      unlockCard,
       loadPacks,
     ],
   );

@@ -8,25 +8,32 @@ from .models import User
 class UserSerializer(serializers.ModelSerializer):
     displayName = serializers.CharField(source="display_name", read_only=True)
     createdAt = serializers.DateTimeField(source="created_at", read_only=True)
+    isStaff = serializers.BooleanField(source="is_staff", read_only=True)
     entitlements = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "email", "displayName", "createdAt", "entitlements"]
+        fields = [
+            "id",
+            "email",
+            "displayName",
+            "createdAt",
+            "isStaff",
+            "entitlements",
+        ]
 
     def get_entitlements(self, obj):
         from billing.models import Entitlement
+        from billing.serializers import serialize_entitlement
 
-        return [
-            {
-                "packId": entitlement.pack.slug,
-                "status": entitlement.status,
-                "grantedAt": entitlement.granted_at,
-            }
-            for entitlement in Entitlement.objects.filter(
+        entitlements = (
+            Entitlement.objects.filter(
                 user=obj, status=Entitlement.Status.ACTIVE
-            ).select_related("pack")
-        ]
+            )
+            .exclude(recommendation_id="")
+            .select_related("pack", "order")
+        )
+        return [serialize_entitlement(item) for item in entitlements]
 
 
 class RegisterSerializer(serializers.Serializer):

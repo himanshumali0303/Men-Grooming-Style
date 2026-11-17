@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   faceShapeImage,
-  findOwnedShapeForPack,
+  formatMaintenanceBadge,
+  hasPurchasedCard,
+  mergeFaceShapeCards,
   normalizeFaceShape,
   normalizeFaceShapes,
   normalizeStyle,
@@ -67,30 +69,45 @@ test("normalizeStyle falls back to the slug when summaries omit recommendation i
   assert.equal(style.imageUrl, "");
 });
 
-test("findOwnedShapeForPack only uses active entitlements for the requested pack", () => {
+test("only the purchased card entitlement is considered owned", () => {
   const entitlements = [
-    { packId: "shape-pack", status: "active", faceShapes: ["oval", "square"] },
-    { packId: "other-pack", status: "active", faceShapes: ["round"] },
-    { packId: "shape-pack", status: "revoked", faceShapes: ["heart"] },
+    {
+      packId: "shape-pack",
+      status: "active",
+      recommendationId: "hair-oval-crew-cut",
+      styleType: "hairstyle",
+    },
+    {
+      packId: "shape-pack",
+      status: "revoked",
+      recommendationId: "hair-round-crew-cut",
+      styleType: "hairstyle",
+    },
   ];
 
   assert.equal(
-    findOwnedShapeForPack(entitlements, "shape-pack", ["round", "square", "oval"]),
-    "square",
+    hasPurchasedCard(entitlements, "hair-oval-crew-cut", "hairstyle"),
+    true,
   );
   assert.equal(
-    findOwnedShapeForPack(entitlements, "shape-pack", ["diamond", "heart"]),
-    null,
+    hasPurchasedCard(entitlements, "hair-round-crew-cut", "hairstyle"),
+    false,
   );
   assert.equal(
-    findOwnedShapeForPack(
-      [{ packId: "all-pack", status: "active", faceShapes: [] }],
-      "all-pack",
-      ["round", "oval"],
-    ),
-    "round",
+    hasPurchasedCard(entitlements, "hair-oval-crew-cut", "beard"),
+    false,
   );
-  assert.equal(findOwnedShapeForPack(entitlements, null, ["oval"]), null);
+  assert.equal(
+    hasPurchasedCard(entitlements, "hair-square-crew-cut", "hairstyle"),
+    false,
+  );
+  assert.equal(hasPurchasedCard([], "hair-oval-crew-cut", "hairstyle"), false);
+});
+
+test("maintenance badges use the short MID label", () => {
+  assert.equal(formatMaintenanceBadge("Medium maintenance"), "MID");
+  assert.equal(formatMaintenanceBadge("Low"), "LOW");
+  assert.equal(formatMaintenanceBadge("High maintenance"), "HIGH");
 });
 
 test("normalizeFaceShapes preserves backend order and support metadata", () => {
@@ -130,4 +147,39 @@ test("normalizeFaceShape falls back to the shape id for missing display data", (
   assert.equal(shape.description, "");
   assert.equal(shape.illustration, "round");
   assert.equal(shape.recommendationSupported, true);
+});
+
+test("merged face-shape cards render six choices and combine heart and triangle", () => {
+  const shapes = normalizeFaceShapes([
+    { id: "oval", name: "Oval", recommendationSupported: true },
+    { id: "round", name: "Round", recommendationSupported: true },
+    { id: "square", name: "Square", recommendationSupported: true },
+    { id: "oblong", name: "Oblong", recommendationSupported: true },
+    { id: "heart", name: "Heart", recommendationSupported: true },
+    { id: "diamond", name: "Diamond", recommendationSupported: true },
+    {
+      id: "triangle",
+      name: "Triangle",
+      recommendationSupported: false,
+      image: "/media/triangle.webp",
+    },
+  ]);
+
+  assert.equal(shapes.length, 6);
+  assert.deepEqual(
+    shapes.map((shape) => shape.id),
+    ["oval", "round", "square", "oblong", "heart", "diamond"],
+  );
+  const combined = shapes.find((shape) => shape.id === "heart");
+  assert.equal(combined.name, "Heart / Triangle");
+  assert.deepEqual(combined.aliases, ["heart", "triangle"]);
+  assert.equal(combined.disabled, false);
+
+  const celebrityCards = mergeFaceShapeCards([
+    { id: "heart", name: "Heart", celebrities: [{ name: "Chris Pine" }] },
+    { id: "triangle", name: "Triangle", celebrities: [{ name: "Test Face" }] },
+  ]);
+  assert.equal(celebrityCards.length, 1);
+  assert.equal(celebrityCards[0].name, "Heart / Triangle");
+  assert.equal(celebrityCards[0].celebrities.length, 2);
 });

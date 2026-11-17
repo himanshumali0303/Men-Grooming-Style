@@ -6,6 +6,10 @@
   gap: 0.45rem;
 }
 
+.beard-angle-media--card {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .beard-angle-frame {
   position: relative;
   min-width: 0;

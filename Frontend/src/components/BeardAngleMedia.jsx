@@ -1,41 +1,58 @@
 import React, { useEffect, useState } from "react";
 import { Scissors } from "lucide-react";
-import { getBeardAngleImages } from "../data/beardImages.js";
 import { resolveMediaUrl } from "../utils/catalog.js";
+import useMediaSource from "../hooks/useMediaSource.js";
 import "../styles/beard-angle-media.css";
 
-function AngleFrame({ label, fileName, src, name, variant }) {
+const VIEWS = {
+  card: [{ key: "front", label: "Front", placeholder: "Front view" }],
+  guide: [
+    { key: "front", label: "FRONT", placeholder: "Front view" },
+    { key: "back", label: "BACK", placeholder: "Back view" },
+  ],
+  detail: [
+    { key: "front", label: "FRONT", placeholder: "Front view" },
+    { key: "back", label: "BACK", placeholder: "Back view" },
+  ],
+};
+
+function AngleFrame({ view, src, name, variant }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = useMediaSource(src);
 
   useEffect(() => {
     setLoaded(false);
     setFailed(false);
-  }, [src]);
+  }, [resolvedSrc]);
 
   return (
     <div className={`beard-angle-frame beard-angle-frame--${variant}`}>
       <div
         className="beard-angle-placeholder"
         role="img"
-        aria-label={`${name} ${label.toLowerCase()} view not added yet`}
+        aria-label={`${name} ${view.placeholder.toLowerCase()} not available`}
       >
         <Scissors size={variant === "card" ? 16 : 24} aria-hidden="true" />
-        <strong>{label.toUpperCase()}</strong>
-        {variant !== "card" && <span>Add {fileName}</span>}
+        <strong>{view.label}</strong>
+        <span>
+          {variant === "card"
+            ? view.placeholder
+            : `${view.placeholder} not added yet`}
+        </span>
       </div>
-      {src && !failed && (
+      {resolvedSrc && !failed && (
         <img
           className={loaded ? "is-loaded" : ""}
-          src={src}
-          alt={`${name} ${label.toLowerCase()} view`}
-          loading="lazy"
+          src={resolvedSrc}
+          alt={`${name} ${view.placeholder.toLowerCase()}`}
+          loading={variant === "card" ? "lazy" : "eager"}
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
         />
       )}
-      {loaded && !failed && (
-        <span className="beard-angle-label">{label}</span>
+      {variant !== "card" && loaded && !failed && (
+        <span className="beard-angle-label">{view.label}</span>
       )}
     </div>
   );
@@ -47,28 +64,24 @@ export default function BeardAngleMedia({
   variant = "card",
   media = null,
 }) {
-  const manifest = getBeardAngleImages(faceShape, name);
+  const cardPreview = variant === "card" ? media?.preview : null;
   const images = {
-    front: resolveMediaUrl(media?.front) || manifest.front,
-    side: resolveMediaUrl(media?.side) || manifest.side,
+    front: resolveMediaUrl(cardPreview || media?.front),
+    back: resolveMediaUrl(media?.back),
   };
+  const views = VIEWS[variant] || VIEWS.card;
 
   return (
     <div className={`beard-angle-media beard-angle-media--${variant}`}>
-      <AngleFrame
-        label="Front"
-        fileName="Front.jpg"
-        src={images.front}
-        name={name}
-        variant={variant}
-      />
-      <AngleFrame
-        label="Side"
-        fileName="Side.jpg"
-        src={images.side}
-        name={name}
-        variant={variant}
-      />
+      {views.map((view) => (
+        <AngleFrame
+          key={view.key}
+          view={view}
+          src={images[view.key]}
+          name={name}
+          variant={variant}
+        />
+      ))}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React from "react";
+import useSiteAssets from "../hooks/useSiteAssets.js";
 import "../styles/brand-loader.css";
 
 export default function BrandLoader({
@@ -6,6 +7,9 @@ export default function BrandLoader({
   label = "Grooming Your Experience",
   className = "",
 }) {
+  const { assets } = useSiteAssets();
+  const mark = assets["site.loader"]?.imageUrl;
+
   return (
     <div
       className={`brand-loader brand-loader--${variant}${
@@ -17,11 +21,7 @@ export default function BrandLoader({
     >
       <div className="brand-loader-mark-wrap" aria-hidden="true">
         <span className="brand-loader-ring" />
-        <img
-          className="brand-loader-mark"
-          src="/assest/LOGO/loader-mark.png"
-          alt=""
-        />
+        {mark && <img className="brand-loader-mark" src={mark} alt="" />}
         <span className="brand-loader-shine" />
       </div>
       <div className="brand-loader-copy">

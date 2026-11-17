@@ -2,51 +2,45 @@ import React, { useCallback, useEffect, useMemo } from "react";
 import {
   AlertCircle,
   Check,
-  CreditCard,
-  LoaderCircle,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext.jsx";
 import { usePremium } from "../context/PremiumContext.jsx";
-import { FACE_SHAPE_LABELS } from "../utils/catalog.js";
 
-function formatShapes(shapes) {
-  if (!Array.isArray(shapes) || shapes.length === 0) return "All face shapes";
-  return shapes
-    .map((shape) => FACE_SHAPE_LABELS[shape] || shape)
-    .join(", ");
-}
+const PREMIUM_STEPS = [
+  {
+    title: "Open a locked card",
+    copy: "Premium hairstyle and beard cards show an orange Premium badge.",
+  },
+  {
+    title: "Unlock that card only",
+    copy: "The card price is set on the server for the selected face-shape recommendation.",
+  },
+  {
+    title: "Keep the full guide",
+    copy: "Protected side and back views, barber instructions, and printing become available.",
+  },
+];
 
 export default function PremiumDialog() {
-  const { user } = useAuth();
   const {
     upgradeOpen,
     packs,
     packsLoading,
     packsError,
-    preferredPackId,
-    busyPackId,
-    paymentError,
-    successMessage,
-    ownedPackIds,
     closeUpgrade,
-    openUpgrade,
-    purchasePack,
     reloadPacks,
   } = usePremium();
 
-  const orderedPacks = useMemo(() => {
-    const next = [...packs];
-    next.sort((left, right) => {
-      if (left.id === preferredPackId) return -1;
-      if (right.id === preferredPackId) return 1;
-      return left.name.localeCompare(right.name);
-    });
-    return next;
-  }, [packs, preferredPackId]);
+  const lowestPrice = useMemo(() => {
+    const prices = packs
+      .map((pack) => pack.price)
+      .filter((price) => price && Number.isFinite(price.amount));
+    prices.sort((left, right) => left.amount - right.amount);
+    return prices[0] || null;
+  }, [packs]);
 
   const handleEscape = useCallback(
     (event) => {
@@ -86,7 +80,7 @@ export default function PremiumDialog() {
           type="button"
           className="sml-modal-close"
           onClick={closeUpgrade}
-          aria-label="Close premium packs dialog"
+          aria-label="Close premium guide dialog"
         >
           <X size={18} aria-hidden="true" />
         </button>
@@ -97,56 +91,16 @@ export default function PremiumDialog() {
           </span>
           <div>
             <span className="sml-modal-eyebrow">Premium grooming guides</span>
-            <h2 id="premium-dialog-title">Unlock your face-shape pack</h2>
+            <h2 id="premium-dialog-title">One card, one complete guide</h2>
             <p>
-              Get complete barber instructions, all-angle references, and
-              printable guides for the face shapes you own.
+              Premium access is purchased per hairstyle or beard
+              recommendation. Unlocking a card never unlocks another face shape
+              or another style.
             </p>
           </div>
         </header>
 
-        {!user ? (
-          <div className="premium-signin-prompt">
-            <ShieldCheck size={20} aria-hidden="true" />
-            <div>
-              <h3>Sign in to purchase</h3>
-              <p>
-                Free guides stay available without an account. A secure account
-                is required so your purchase can be verified.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="sml-btn sml-btn--primary"
-              onClick={() => {
-                closeUpgrade();
-                openUpgrade(preferredPackId);
-              }}
-            >
-              Sign in
-            </button>
-          </div>
-        ) : null}
-
-        {successMessage && (
-          <div className="sml-form-success" role="status">
-            <Check size={17} aria-hidden="true" />
-            {successMessage}
-          </div>
-        )}
-        {paymentError && (
-          <div className="sml-form-error" role="alert">
-            <AlertCircle size={16} aria-hidden="true" />
-            {paymentError}
-          </div>
-        )}
-
-        {packsLoading ? (
-          <div className="api-state api-state--loading" role="status">
-            <span className="api-spinner" aria-hidden="true" />
-            Loading premium packs...
-          </div>
-        ) : packsError ? (
+        {packsError && (
           <div className="api-state api-state--error" role="alert">
             <AlertCircle size={18} aria-hidden="true" />
             <span>{packsError}</span>
@@ -155,99 +109,62 @@ export default function PremiumDialog() {
               Retry
             </button>
           </div>
-        ) : packs.length === 0 ? (
-          <div className="premium-empty">
-            <ShieldCheck size={24} aria-hidden="true" />
-            <h3>No premium packs are available yet</h3>
+        )}
+
+        <div className="premium-signin-prompt">
+          <ShieldCheck size={20} aria-hidden="true" />
+          <div>
+            <h3>How premium cards work</h3>
             <p>
-              Paid packs have not been configured. Free guides continue to work
-              normally, and premium access will appear here once packs are
-              published.
+              Open any card marked Premium to see its exact price and unlock
+              prompt before checkout.
             </p>
           </div>
-        ) : (
-          <div className="premium-pack-list">
-            {orderedPacks.map((pack) => {
-              const owned = ownedPackIds.has(pack.id || pack.slug);
-              const preferred = pack.id === preferredPackId;
-              const busy = busyPackId === pack.id;
+        </div>
 
-              return (
-                <article
-                  className={`premium-pack${preferred ? " is-preferred" : ""}`}
-                  key={pack.id || pack.slug}
-                >
-                  <div className="premium-pack-top">
-                    <div>
-                      {preferred && (
-                        <span className="premium-pack-recommended">
-                          Recommended for this guide
-                        </span>
-                      )}
-                      <h3>{pack.name}</h3>
-                      {pack.description && <p>{pack.description}</p>}
-                    </div>
-                    <strong className="premium-pack-price">
-                      {pack.price?.display ||
-                        `${pack.price?.currency || ""} ${pack.price?.amount || ""}`}
-                    </strong>
-                  </div>
+        <ol className="premium-pack-list">
+          {PREMIUM_STEPS.map((step) => (
+            <li className="premium-pack" key={step.title}>
+              <div className="premium-pack-top">
+                <div>
+                  <h3>
+                    <Check size={15} aria-hidden="true" />
+                    {step.title}
+                  </h3>
+                  <p>{step.copy}</p>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-                  <div className="premium-pack-meta">
-                    <span>{formatShapes(pack.faceShapes)}</span>
-                    {Array.isArray(pack.includes) && pack.includes.length > 0 && (
-                      <span>{pack.includes.length} inclusions</span>
-                    )}
-                  </div>
-
-                  {Array.isArray(pack.includes) && pack.includes.length > 0 && (
-                    <ul className="premium-pack-includes">
-                      {pack.includes.map((item) => (
-                        <li key={item}>
-                          <Check size={13} aria-hidden="true" />
-                          {item.replaceAll("-", " ")}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <button
-                    type="button"
-                    className="sml-btn sml-btn--primary sml-btn--block"
-                    disabled={owned || busy || !user}
-                    onClick={() => purchasePack(pack)}
-                  >
-                    {owned ? (
-                      <>
-                        <Check size={16} aria-hidden="true" />
-                        Already owned
-                      </>
-                    ) : busy ? (
-                      <>
-                        <LoaderCircle
-                          size={16}
-                          className="sml-spin"
-                          aria-hidden="true"
-                        />
-                        Confirming payment...
-                      </>
-                    ) : (
-                      <>
-                        <CreditCard size={16} aria-hidden="true" />
-                        Unlock pack
-                      </>
-                    )}
-                  </button>
-                </article>
-              );
-            })}
+        {packsLoading ? (
+          <div className="api-state api-state--loading" role="status">
+            <span className="api-spinner" aria-hidden="true" />
+            Loading premium card pricing...
           </div>
+        ) : (
+          lowestPrice && (
+            <p className="premium-lock-pack">
+              <span>Premium cards from</span>
+              <strong>{lowestPrice.display}</strong>
+            </p>
+          )
         )}
+
+        <button
+          type="button"
+          className="sml-btn sml-btn--primary sml-btn--block"
+          onClick={closeUpgrade}
+        >
+          <Sparkles size={16} aria-hidden="true" />
+          Browse a locked card
+        </button>
 
         <p className="sml-modal-note">
           <ShieldCheck size={14} aria-hidden="true" />
-          Payments are processed by Razorpay. Premium access is granted only
-          after server-side verification.
+          Payments are processed by Razorpay. Access is granted only after
+          server-side verification.
         </p>
       </div>
     </div>

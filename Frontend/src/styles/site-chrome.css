@@ -234,3 +234,14 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.app-logo-fallback {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.35rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+}

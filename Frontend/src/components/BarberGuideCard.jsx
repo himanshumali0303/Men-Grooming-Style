@@ -10,6 +10,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import HairstyleAngleMedia from "./HairstyleAngleMedia.jsx";
+import { toEmbeddableImageUrls } from "../utils/media.js";
+import printHtml from "../utils/printHtml.js";
 import "../styles/barber-guide-card.css";
 
 const FACE_SHAPE_LABELS = {
@@ -43,21 +45,6 @@ const LENGTH_LABELS = {
   volume: "Volume",
   textureFinish: "Finish",
 };
-
-function resolveImageSrc(path) {
-  if (!path) return "";
-  return path.startsWith("/assets/")
-    ? path.replace("/assets/", "/assest/")
-    : path;
-}
-
-function absoluteImageUrl(path) {
-  const src = resolveImageSrc(path);
-  if (!src) return "";
-  if (/^https?:\/\//i.test(src)) return src;
-  const base = typeof window !== "undefined" ? window.location.origin : "";
-  return encodeURI(`${base}${src.startsWith("/") ? "" : "/"}${src}`);
-}
 
 function formatList(value, fallback = "Not specified") {
   if (Array.isArray(value) && value.length > 0) return value.join(", ");
@@ -119,7 +106,22 @@ function getInstructionWide(key) {
   return key === "blending" || key === "finalStyling";
 }
 
-function buildGuideHtml(hairstyle, faceShape) {
+function buildReferenceCards(images, name) {
+  return (images || [])
+    .map(({ label, src }) =>
+      src
+        ? `<figure class="reference-card">
+            <img src="${escapeHtml(src)}" alt="${escapeHtml(name)} ${escapeHtml(label.toLowerCase())} reference">
+            <figcaption>${escapeHtml(label)}</figcaption>
+          </figure>`
+        : `<figure class="reference-card reference-card--empty">
+            <div><strong>${escapeHtml(label)}</strong><span>Reference not available</span></div>
+          </figure>`,
+    )
+    .join("");
+}
+
+function buildGuideHtml(hairstyle, faceShape, images = []) {
   const name = escapeHtml(hairstyle.name);
   const faceShapeLabel = escapeHtml(
     FACE_SHAPE_LABELS[faceShape] || faceShape || "Not specified",
@@ -151,7 +153,6 @@ function buildGuideHtml(hairstyle, faceShape) {
   const products = escapeHtml(
     formatList(hairstyle.products, "Ask your barber for a suitable product."),
   );
-  const imageUrl = absoluteImageUrl(hairstyle.imageUrl);
 
   const instructionRows = INSTRUCTION_FIELDS.map(
     (field) => `<tr>
@@ -220,22 +221,61 @@ function buildGuideHtml(hairstyle, faceShape) {
     }
     .report-subtitle { margin: 0; color: #77766f; font-size: 12px; }
     .date { color: #77766f; font-size: 11px; white-space: nowrap; }
-    .hero {
+    .reference-grid {
       display: grid;
-      grid-template-columns: 210px minmax(0, 1fr);
-      gap: 24px;
-      margin-top: 24px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 22px;
       break-inside: avoid;
       page-break-inside: avoid;
     }
-    .hero img {
-      width: 100%;
-      height: 260px;
-      object-fit: cover;
+    .reference-card {
+      margin: 0;
+      overflow: hidden;
       border: 1px solid #e5ddd0;
       border-radius: 12px;
-      display: block;
+      background: #faf7f1;
     }
+    .reference-card img {
+      display: block;
+      width: 100%;
+      height: 220px;
+      object-fit: contain;
+      background: #f3eee5;
+    }
+    .reference-card figcaption {
+      padding: 7px 9px;
+      color: #77766f;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .reference-card--empty {
+      display: grid;
+      min-height: 220px;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 22%, rgba(169, 130, 91, 0.13), transparent 52%),
+        #faf7f1;
+      text-align: center;
+    }
+    .reference-card--empty strong {
+      display: block;
+      color: #a9825b;
+      font-family: Manrope, "Segoe UI", Arial, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .reference-card--empty span {
+      display: block;
+      margin-top: 4px;
+      color: #8c867d;
+      font-size: 10px;
+    }
+    .hero { margin-top: 18px; }
     .hero h2 {
       margin: 0 0 4px;
       font-family: Manrope, "Segoe UI", Arial, sans-serif;
@@ -353,7 +393,8 @@ function buildGuideHtml(hairstyle, faceShape) {
     }
     @media print {
       body { padding: 0; }
-      .hero img { height: 240px; }
+      .reference-grid { break-inside: avoid; }
+      .reference-card img { height: 190px; }
     }
   </style>
 </head>
@@ -370,8 +411,11 @@ function buildGuideHtml(hairstyle, faceShape) {
     <h1 class="report-title">Barber Recommendation Guide</h1>
     <p class="report-subtitle">Prepared for your consultation. Show this page to your barber.</p>
 
+    <div class="reference-grid">
+      ${buildReferenceCards(images, hairstyle.name)}
+    </div>
+
     <div class="hero">
-      ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${name} hairstyle reference">` : ""}
       <div>
         <h2>${name}</h2>
         <p class="lede"><strong>${category}</strong> · ${description}</p>
@@ -427,48 +471,6 @@ function buildGuideHtml(hairstyle, faceShape) {
 </html>`;
 }
 
-function printGuide(html) {
-  const preview = window.open("", "_blank", "width=920,height=760");
-  if (preview) {
-    preview.document.open();
-    preview.document.write(html);
-    preview.document.close();
-    preview.focus();
-    window.setTimeout(() => {
-      preview.print();
-    }, 350);
-    return true;
-  }
-
-  try {
-    const frame = document.createElement("iframe");
-    frame.setAttribute("aria-hidden", "true");
-    frame.style.position = "fixed";
-    frame.style.right = "0";
-    frame.style.bottom = "0";
-    frame.style.width = "0";
-    frame.style.height = "0";
-    frame.style.border = "0";
-    document.body.appendChild(frame);
-    const frameWindow = frame.contentWindow;
-    if (!frameWindow) {
-      frame.remove();
-      return false;
-    }
-    frameWindow.document.open();
-    frameWindow.document.write(html);
-    frameWindow.document.close();
-    window.setTimeout(() => {
-      frameWindow.focus();
-      frameWindow.print();
-      window.setTimeout(() => frame.remove(), 1000);
-    }, 300);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export default function BarberGuideCard({
   hairstyle,
   faceShape,
@@ -505,11 +507,17 @@ export default function BarberGuideCard({
     "Ask your barber for a suitable product.",
   );
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (exportState === "preparing") return;
     setExportState("preparing");
-    const html = buildGuideHtml(hairstyle, faceShape);
-    const opened = printGuide(html);
+    const media = hairstyle.media || {};
+    const images = await toEmbeddableImageUrls([
+      { label: "Front", path: media.front || hairstyle.imageUrl },
+      { label: "Side", path: media.side },
+      { label: "Back", path: media.back },
+    ]);
+    const html = buildGuideHtml(hairstyle, faceShape, images);
+    const opened = printHtml(html);
     setExportState(opened ? "idle" : "error");
     if (!opened) {
       window.setTimeout(() => setExportState("idle"), 4000);

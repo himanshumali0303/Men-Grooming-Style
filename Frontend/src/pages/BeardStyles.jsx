@@ -5,7 +5,10 @@ import { ErrorState, LoadingState } from "../components/AsyncState.jsx";
 import Seo from "../components/Seo.jsx";
 import useCatalogueList from "../hooks/useCatalogueList.js";
 import useFaceShapes from "../hooks/useFaceShapes.js";
-import { resolveMediaUrl } from "../utils/catalog.js";
+import {
+  formatMaintenanceBadge,
+  resolveMediaUrl,
+} from "../utils/catalog.js";
 import "../styles/content-pages.css";
 
 function imageSrc(path) {
@@ -153,7 +156,11 @@ export default function BeardStyles() {
                     <p>{style.description}</p>
                     <div className="catalog-meta">
                       <span>{style.beardLength || "Tailored length"}</span>
-                      <span>{style.maintenance || "Consult your barber"}</span>
+                      <span>
+                        {style.maintenance
+                          ? formatMaintenanceBadge(style.maintenance)
+                          : "Consult your barber"}
+                      </span>
                     </div>
                     <div className="shape-pill-row">
                       {style.faceShapes.slice(0, 4).map((shape) => (

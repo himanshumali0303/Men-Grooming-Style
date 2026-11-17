@@ -168,7 +168,10 @@ Fields:
 | --- | --- | --- |
 | `tier` | `free`, `premium` | Product designation |
 | `state` | `free`, `locked`, `owned` | Computed access state for this request |
-| `packId` | string or null | Premium pack granting access |
+| `packId` | string or null | Premium pricing pack for this card |
+| `recommendationId` | string or null | Recommendation card the access applies to |
+| `styleType` | `hairstyle`, `beard`, or null | Style type of the card |
+| `price` | object or null | Server-owned card price |
 | `previewOnly` | boolean | True when full guide fields are withheld |
 
 Interpretation:
@@ -366,7 +369,7 @@ For beard shape-specific advice, the frontend contract is a single string per se
 
 ```json
 {
-  "id": "pack_oval_complete",
+  "id": "oval-complete",
   "slug": "oval-complete",
   "name": "Oval Face Complete Guide",
   "description": "Unlock full grooming guidance for oval faces.",
@@ -385,7 +388,7 @@ Rules:
 
 - Amounts are integer minor units. Never use floating point.
 - Price and currency come from the backend, never from the client.
-- Pack contents and pricing are unresolved product inputs; seed only after explicit approval.
+- Packs are pricing metadata; customers buy individual recommendation cards, not packs.
 - `GET /premium/packs` must not expose secrets or internal Razorpay IDs.
 
 ### 3.8 Entitlement
@@ -393,8 +396,10 @@ Rules:
 ```json
 {
   "id": "ent_123",
-  "packId": "pack_oval_complete",
-  "faceShapes": ["oval"],
+  "packId": "oval-complete",
+  "recommendationId": "hair-square-crew-cut",
+  "styleType": "hairstyle",
+  "faceShapes": ["square"],
   "grantedAt": "2026-11-13T12:00:00Z",
   "source": "razorpay",
   "orderId": "order_abc123",
@@ -402,7 +407,9 @@ Rules:
 }
 ```
 
-Entitlements are per user and pack, optionally scoped to face shapes. The exact scope is a product decision. Authorization must be server-enforced on every premium detail/media request.
+Entitlements are per user, pack, recommendation card, and style type. A card
+entitlement unlocks only that exact `recommendationId` + `styleType` pair.
+Authorization must be server-enforced on every premium detail/media request.
 
 ## 4. Public Catalogue Endpoints
 
@@ -658,18 +665,20 @@ Request:
 
 ```json
 {
-  "packId": "pack_oval_complete"
+  "recommendationId": "hair-square-crew-cut",
+  "type": "hairstyle"
 }
 ```
 
 Server behavior:
 
-1. Validate the pack exists, is active, and is purchasable.
-2. Reject if the user already owns the entitlement (return the existing entitlement or `409`, not a second charge).
-3. Compute amount/currency from server-side pack data only.
-4. Create a Razorpay order through the server SDK using configured key ID/secret.
-5. Persist local order with `pending` status, user, pack, amount, currency, Razorpay order ID, and idempotency key.
-6. Return only public order data needed by checkout.
+1. Resolve the recommendation by `recommendationId` and `type`; derive its face shape, style, and pricing pack.
+2. Validate the card is premium and its pack is active and purchasable.
+3. Reject if the user already owns that exact card entitlement (`409`, not a second charge).
+4. Compute amount/currency from server-side pack data only.
+5. Create a Razorpay order through the server SDK using configured key ID/secret.
+6. Persist local order with `pending` status, user, pack, recommendation ID, style type, amount, currency, Razorpay order ID, and idempotency key.
+7. Return only public order data needed by checkout.
 
 Response `201`:
 
@@ -681,8 +690,16 @@ Response `201`:
   "amount": 49900,
   "currency": "INR",
   "pack": {
-    "id": "pack_oval_complete",
+    "id": "oval-complete",
     "name": "Oval Face Complete Guide"
+  },
+  "card": {
+    "recommendationId": "hair-square-crew-cut",
+    "type": "hairstyle",
+    "name": "Crew Cut",
+    "faceShape": "square",
+    "packId": "oval-complete",
+    "price": {"amount": 49900, "currency": "INR", "display": "₹499.00"}
   }
 }
 ```
@@ -690,8 +707,8 @@ Response `201`:
 Rules:
 
 - `razorpayKeyId` is public; `razorpayKeySecret` is never returned.
-- Never accept `amount`, `currency`, `userId`, or `status` from the client.
-- The pack amount and currency must match the server record.
+- Never accept `amount`, `currency`, `userId`, `faceShape`, `packId`, or access flags as purchase authority from the client.
+- The card amount and currency must match the server record.
 - If Razorpay is unavailable, return `503`; do not create a fake order.
 
 ### 7.2 `POST /api/v1/payments/razorpay/verify`
@@ -729,7 +746,9 @@ Response `200`:
   },
   "entitlements": [
     {
-      "packId": "pack_oval_complete",
+      "packId": "oval-complete",
+      "recommendationId": "hair-square-crew-cut",
+      "styleType": "hairstyle",
       "status": "active"
     }
   ]
@@ -777,7 +796,9 @@ Authenticated. Returns only the current user's order.
   "status": "pending",
   "amount": 49900,
   "currency": "INR",
-  "packId": "pack_oval_complete",
+  "packId": "oval-complete",
+  "recommendationId": "hair-square-crew-cut",
+  "styleType": "hairstyle",
   "createdAt": "2026-11-13T12:00:00Z",
   "paidAt": null
 }
@@ -937,18 +958,20 @@ Do not retain:
 ### Premium access
 
 - Anonymous and unentitled users receive no premium guide fields and no premium side/back media.
-- Entitled owner receives full premium guide and media.
+- A purchased card unlocks only its exact `recommendationId` + `styleType`.
+- Buying the same style for one face shape does not unlock another face shape.
+- Buying one style does not unlock another premium card.
 - Another user's entitlement does not unlock content.
-- Client-supplied premium flags do not change access.
+- Client-supplied premium flags or face-shape/pack values do not change access.
 - Locked response does not leak premium asset URLs.
 
 ### Payments
 
-- Order amount/currency come from server pack data.
+- Order amount/currency come from the resolved card's server pack data.
 - Client-supplied amount is ignored/rejected.
 - Duplicate order attempts are idempotent.
 - Invalid Razorpay signature does not grant access.
-- Captured/paid verified payment grants exactly one entitlement.
+- Captured/paid verified payment grants exactly one card entitlement.
 - Webhook invalid signature is rejected.
 - Duplicate webhook delivery does not duplicate entitlements.
 - Another user's order lookup returns 404.
@@ -973,23 +996,15 @@ Do not retain:
 - Refund automation unless explicitly added to the payment scope.
 - Triangle recommendation content.
 
-## 15. Product Decisions Still Required
+## 15. Resolved Product Decisions
 
-Implementation may proceed with safe defaults, but these must be confirmed before enabling paid traffic:
+1. Premium access is purchased for one `recommendationId` + `styleType` card.
+2. Buying a card never unlocks another face shape or style.
+3. Existing free guides remain free.
+4. Premium pricing is configured in Django admin; the client never supplies the price.
+5. Existing pack-level entitlements are migrated to the pack’s face-shape cards.
+6. Premium side/back media is served only through the authorized protected-media endpoint; locked views return only a public front preview.
+7. `triangle` recommendations remain unsupported until content is added.
+8. All prices and currencies must come from configured pack records, never hardcoded values.
 
-1. Which styles or face-shape packs are premium?
-2. What is the price and currency for each pack?
-3. Does an entitlement unlock one shape, one pack, all premium content, or a time-limited subscription?
-4. Do existing free guides stay free?
-5. Is email verification required?
-6. What are the production origin(s) for CORS and SEO?
-7. Will premium media remain at public `/assest` URLs or move behind authorized storage?
-8. Is `triangle` support planned?
-9. Are refunds in scope for the first release?
-
-Until these are answered, use this default:
-
-- all imported existing content is free;
-- no premium packs are seeded;
-- no prices are invented;
-- payment code is implemented only against configured pack records, not hardcoded values.
+Open operational decisions: production CORS/SEO origins, email-verification policy, refunds in scope, and final premium pricing per pack.

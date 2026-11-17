@@ -1,19 +1,40 @@
+import mimetypes
+from pathlib import Path
+
 from django.db.models import Q
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import (
+    NotAuthenticated,
+    NotFound,
+    PermissionDenied,
+    ValidationError,
+)
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .access import owned_pack_ids
-from .models import FaceShape, Style, StyleRecommendation
+from django.conf import settings
+
+from .access import owned_card_keys
+from .face_detection import (
+    FaceDetectionUnavailable,
+    InvalidFaceImage,
+    MultipleFacesDetected,
+    detect_face_shape,
+)
+from .models import Celebrity, FaceShape, SiteAsset, Style, StyleMedia, StyleRecommendation
 from .serializers import (
     build_access,
     choose_media,
     choose_recommendation,
+    serialize_celebrity,
     serialize_detail,
+    serialize_face_shape,
     serialize_recommendation,
+    serialize_site_asset,
     serialize_summary,
 )
 
@@ -40,6 +61,7 @@ def validate_pagination(request):
 def get_face_shape(code, require_supported=True):
     if not code:
         return None
+    code = str(code).strip().lower()
     shape = FaceShape.objects.filter(code=code).first()
     if shape is None:
         raise ValidationError({"faceShape": ["Unknown face shape."]})
@@ -57,17 +79,49 @@ class FaceShapeListView(APIView):
         return Response(
             {
                 "results": [
-                    {
-                        "id": shape.code,
-                        "name": shape.name,
-                        "description": shape.description,
-                        "illustration": shape.illustration,
-                        "recommendationSupported": shape.recommendation_supported,
-                    }
-                    for shape in FaceShape.objects.all()
+                    serialize_face_shape(shape) for shape in FaceShape.objects.all()
                 ]
             }
         )
+
+
+class FaceShapeDetectView(APIView):
+    permission_classes = [AllowAny]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        upload = request.FILES.get("image")
+        if upload is None:
+            raise ValidationError({"image": ["An image file is required."]})
+        if upload.size > settings.IMAGE_MAX_UPLOAD_BYTES:
+            raise ValidationError(
+                {"image": ["Image is larger than the upload limit."]}
+            )
+
+        try:
+            result = detect_face_shape(upload)
+        except InvalidFaceImage as error:
+            raise ValidationError({"image": [str(error)]}) from error
+        except MultipleFacesDetected as error:
+            raise ValidationError({"image": [str(error)]}) from error
+        except FaceDetectionUnavailable as error:
+            return Response(
+                {
+                    "error": {
+                        "code": "service_unavailable",
+                        "message": str(error),
+                        "fields": {},
+                    }
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        if result is None:
+            raise ValidationError(
+                {"image": ["No face detected. Use a clear front-facing photo."]}
+            )
+
+        return Response(result)
 
 
 class StyleListView(generics.GenericAPIView):
@@ -113,7 +167,7 @@ class StyleListView(generics.GenericAPIView):
 
         queryset = queryset.order_by("name")
         page = self.paginate_queryset(queryset)
-        pack_ids = owned_pack_ids(request.user)
+        owned_cards = owned_card_keys(request.user)
         results = []
         for style in page:
             recommendation = choose_recommendation(style, shape_code)
@@ -122,7 +176,8 @@ class StyleListView(generics.GenericAPIView):
                 style,
                 request.user,
                 recommendation.face_shape_id if recommendation else shape_code,
-                pack_ids,
+                owned_cards,
+                recommendation=recommendation,
             )
             results.append(
                 serialize_summary(style, recommendation, media, access)
@@ -160,7 +215,8 @@ class StyleDetailView(APIView):
             style,
             request.user,
             recommendation.face_shape_id if recommendation else None,
-            owned_pack_ids(request.user),
+            owned_card_keys(request.user),
+            recommendation=recommendation,
         )
         return Response(serialize_detail(style, recommendation, media, access))
 
@@ -187,14 +243,18 @@ class RecommendationListView(APIView):
             .prefetch_related("style__media_sets")
             .order_by("sort_order", "style__name")
         )
-        pack_ids = owned_pack_ids(request.user)
+        owned_cards = owned_card_keys(request.user)
         hairstyles = []
         beards = []
         for recommendation in recommendations:
             style = recommendation.style
             media = choose_media(style, recommendation)
             access = build_access(
-                style, request.user, shape.code, pack_ids
+                style,
+                request.user,
+                shape.code,
+                owned_cards,
+                recommendation=recommendation,
             )
             item = serialize_recommendation(recommendation, access, media)
             if style.style_type == Style.Type.HAIRSTYLE:
@@ -213,3 +273,97 @@ class RecommendationListView(APIView):
                 },
             }
         )
+
+
+class CelebrityListView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        celebrities = Celebrity.objects.select_related("face_shape").all()
+        results = [serialize_celebrity(celebrity) for celebrity in celebrities]
+        shapes = []
+        for shape in FaceShape.objects.prefetch_related("celebrities"):
+            shape_celebrities = [
+                serialize_celebrity(celebrity)
+                for celebrity in shape.celebrities.all()
+            ]
+            if not shape_celebrities:
+                continue
+            shapes.append(
+                {
+                    "id": shape.code,
+                    "name": shape.name,
+                    "description": shape.description,
+                    "celebrities": shape_celebrities,
+                }
+            )
+        return Response({"results": results, "shapes": shapes})
+
+
+class SiteAssetListView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        assets = [serialize_site_asset(asset) for asset in SiteAsset.objects.all()]
+        return Response(
+            {
+                "results": assets,
+                "assets": {asset["key"]: asset for asset in assets},
+            }
+        )
+
+
+class ProtectedStyleMediaView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, media_id, view):
+        if view not in {"front", "side", "back"}:
+            raise NotFound("Unknown media view.")
+        media = get_object_or_404(
+            StyleMedia.objects.select_related(
+                "style", "style__premium_pack", "face_shape"
+            ),
+            pk=media_id,
+        )
+        access = build_access(
+            media.style,
+            request.user,
+            media.face_shape_id,
+            owned_card_keys(request.user),
+        )
+        if access["state"] == "locked":
+            if not request.user.is_authenticated:
+                raise NotAuthenticated(
+                    "Sign in and unlock this guide to view its full media."
+                )
+            raise PermissionDenied(
+                "Unlock this guide to view its full media."
+            )
+
+        file_field = getattr(media, f"{view}_optimized", None) or getattr(
+            media, f"{view}_image", None
+        )
+        if not file_field:
+            raise Http404("Media file not found.")
+
+        try:
+            handle = file_field.open("rb")
+        except (FileNotFoundError, OSError):
+            raise Http404("Media file not found.")
+
+        content_type = mimetypes.guess_type(file_field.name)[0]
+        if not content_type:
+            content_type = {
+                ".webp": "image/webp",
+                ".jpg": "image/jpeg",
+                ".jpeg": "image/jpeg",
+                ".png": "image/png",
+                ".gif": "image/gif",
+            }.get(Path(file_field.name).suffix.lower(), "application/octet-stream")
+        response = FileResponse(handle, content_type=content_type)
+        response["Cache-Control"] = (
+            "private, max-age=300"
+            if media.style.access_tier == Style.AccessTier.PREMIUM
+            else "public, max-age=86400"
+        )
+        return response

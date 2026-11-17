@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
-import { Menu, UserRound, X } from 'lucide-react'
+import { Menu, ShieldCheck, UserRound, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
+import useSiteAssets from '../hooks/useSiteAssets.js'
 import '../styles/site-chrome.css'
 
 const NAV_LINKS = [
@@ -23,7 +24,12 @@ const COMPANY_LINKS = [
 export default function Layout() {
   const { pathname } = useLocation()
   const { user, openAccount } = useAuth()
+  const { assets } = useSiteAssets()
+  const logo = assets['site.logo']?.imageUrl
   const [menuOpen, setMenuOpen] = useState(false)
+  const navLinks = user?.isStaff
+    ? [...NAV_LINKS, { to: '/dashboard', label: 'Dashboard' }]
+    : NAV_LINKS
 
   useEffect(() => {
     setMenuOpen(false)
@@ -45,15 +51,19 @@ export default function Layout() {
       <header className="app-header">
         <div className="app-header-inner">
           <Link to="/" className="app-logo-link" aria-label="StyleMyLook home">
-            <img
-              src="/assest/LOGO/logo.png"
-              alt="StyleMyLook — Men's Grooming Studio"
-              className="app-logo"
-            />
+            {logo ? (
+              <img
+                src={logo}
+                alt="StyleMyLook — Men's Grooming Studio"
+                className="app-logo"
+              />
+            ) : (
+              <span className="app-logo-fallback">StyleMyLook</span>
+            )}
           </Link>
 
           <nav className="app-nav" aria-label="Main navigation">
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
@@ -66,6 +76,10 @@ export default function Layout() {
           </nav>
 
           <div className="app-header-actions">
+            <Link to="/admin" className="app-account-btn app-admin-btn">
+              <ShieldCheck size={15} aria-hidden="true" />
+              <span>Admin Panel</span>
+            </Link>
             <button
               type="button"
               className="app-account-btn"
@@ -96,7 +110,7 @@ export default function Layout() {
 
         <div id="mobile-navigation" className={`app-mobile-menu${menuOpen ? ' is-open' : ''}`}>
           <nav aria-label="Mobile navigation">
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
@@ -106,6 +120,14 @@ export default function Layout() {
                 {link.label}
               </NavLink>
             ))}
+            <span className="app-mobile-group-label">Admin</span>
+            <Link
+              to="/admin"
+              className="app-mobile-link app-mobile-link-button"
+              onClick={() => setMenuOpen(false)}
+            >
+              Admin Panel
+            </Link>
             <span className="app-mobile-group-label">Account</span>
             <button
               type="button"

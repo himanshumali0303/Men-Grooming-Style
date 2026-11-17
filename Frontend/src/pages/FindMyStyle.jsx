@@ -12,9 +12,11 @@ import ConsultationHero from "../components/ConsultationHero.jsx";
 import LockedGuidePanel from "../components/LockedGuidePanel.jsx";
 import Seo from "../components/Seo.jsx";
 import { ErrorState, LoadingState } from "../components/AsyncState.jsx";
+import { detectFaceShape } from "../lib/api.js";
 import useFaceShapes from "../hooks/useFaceShapes.js";
 import useRecommendations from "../hooks/useRecommendations.js";
 import useStyleDetail from "../hooks/useStyleDetail.js";
+import { formatMaintenanceBadge } from "../utils/catalog.js";
 import {
   Bookmark,
   Camera,
@@ -54,7 +56,7 @@ const FACE_SHAPE_SHORT_COPY = {
   oval: "Balanced proportions",
   round: "Fuller cheeks",
   square: "Strong jawline",
-  heart: "Wider forehead",
+  heart: "Wider forehead or jaw",
   diamond: "Defined cheekbones",
   oblong: "Longer proportions",
   triangle: "Wider jawline",
@@ -79,38 +81,41 @@ function FaceIcon({ shape }) {
       "M37 9 C41 7 59 7 63 9 L86 82 C66 94 34 94 14 82 Z",
   };
 
-  return (
-    <div className="face-shape-icon">
-      {shape.image && !imageError ? (
-        <img
-          src={shape.image}
-          alt={`${shape.name} face shape`}
-          className="face-shape-image"
-          onError={() => setImageError(true)}
-        />
-      ) : (
-        <svg
-          viewBox="0 0 100 100"
-          className="face-shape-image"
-          role="img"
-          aria-label={`${shape.name} face shape illustration`}
-        >
-          <path
-            d={fallbackShapes[shape.id]}
-            fill="#E8DDCA"
-            stroke="#A9825B"
-            strokeWidth="2.5"
-          />
-          <path
-            d="M38 43 Q42 46 46 43 M54 43 Q58 46 62 43 M43 65 Q50 70 57 65"
-            fill="none"
-            stroke="#77766F"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-      )}
-    </div>
+  return shape.image && !imageError ? (
+    <img
+      src={shape.image}
+      alt={`${shape.name} face shape`}
+      className="face-shape-image"
+      width="160"
+      height="160"
+      loading="eager"
+      decoding="async"
+      fetchPriority="high"
+      onError={() => setImageError(true)}
+    />
+  ) : (
+    <svg
+      viewBox="0 0 100 100"
+      className="face-shape-image"
+      width="160"
+      height="160"
+      role="img"
+      aria-label={`${shape.name} face shape illustration`}
+    >
+      <path
+        d={fallbackShapes[shape.id]}
+        fill="#E8DDCA"
+        stroke="#A9825B"
+        strokeWidth="2.5"
+      />
+      <path
+        d="M38 43 Q42 46 46 43 M54 43 Q58 46 62 43 M43 65 Q50 70 57 65"
+        fill="none"
+        stroke="#77766F"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 
@@ -160,19 +165,9 @@ function CameraControl({ onOpen, active }) {
   );
 }
 
-function formatMaintenanceBadge(value) {
-  const level = String(value || "")
-    .trim()
-    .split(/\s+/)[0]
-    .toUpperCase();
-  return level === "MEDIUM" ? "MID" : level;
-}
-
 function StyleCard({ item, active = false, faceShape, onSelect }) {
   const isBeard = item.type === "beard";
-  const maintenanceLabel = isBeard
-    ? item.maintenance
-    : formatMaintenanceBadge(item.maintenance);
+  const maintenanceLabel = formatMaintenanceBadge(item.maintenance);
 
   return (
     <article
@@ -284,11 +279,8 @@ export default function FindMyStyle() {
     "hairstyle",
     selectedHairstyle?.slug,
     activeShape,
-    { resolveOwnedShape: false },
   );
-  const beardDetail = useStyleDetail("beard", selectedBeard?.slug, activeShape, {
-    resolveOwnedShape: false,
-  });
+  const beardDetail = useStyleDetail("beard", selectedBeard?.slug, activeShape);
 
   const applyFaceShape = (shape) => {
     const selectedShape = faceShapes.find((item) => item.id === shape);
@@ -313,6 +305,16 @@ export default function FindMyStyle() {
     );
     if (firstSupported) setActiveShape(firstSupported.id);
   }, [faceShapes, activeShape]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || faceShapes.length === 0) return;
+    faceShapes.forEach((shape) => {
+      if (!shape.image) return;
+      const image = new window.Image();
+      image.decoding = "async";
+      image.src = shape.image;
+    });
+  }, [faceShapes]);
 
   useEffect(() => {
     if (!recommendations.data || recommendations.data.faceShape !== activeShape) {
@@ -386,8 +388,38 @@ export default function FindMyStyle() {
     };
   }, []);
 
-  const runDetection = async (imgEl) => {
+  const acceptDetectedShape = (shape) => {
+    if (
+      !shape ||
+      !["oval", "round", "square", "heart", "diamond", "oblong"].includes(shape)
+    ) {
+      return false;
+    }
+
+    applyFaceShape(shape);
+    setDetectMsg(
+      `Detected face shape (estimate): ${
+        shape.charAt(0).toUpperCase() + shape.slice(1)
+      }`,
+    );
+    return true;
+  };
+
+  const runServerDetection = async (sourceFile) => {
+    if (!sourceFile) return false;
+
+    try {
+      const result = await detectFaceShape(sourceFile);
+      return acceptDetectedShape(result?.faceShape);
+    } catch (error) {
+      console.error("Server face detection failed:", error);
+      return false;
+    }
+  };
+
+  const runDetection = async (imgEl, sourceFile = null) => {
     if (!landmarkerRef.current || !imgEl) {
+      if (await runServerDetection(sourceFile)) return;
       setDetectMsg("Face detection not ready. Try again or select manually.");
       return;
     }
@@ -418,27 +450,14 @@ export default function FindMyStyle() {
         return;
       }
 
-      const shape = classifyFaceShape(landmarks[0]);
-
-      if (
-        shape &&
-        ["oval", "round", "square", "heart", "diamond", "oblong"].includes(
-          shape,
-        )
-      ) {
-        applyFaceShape(shape);
-        setDetectMsg(
-          `Detected face shape (estimate): ${
-            shape.charAt(0).toUpperCase() + shape.slice(1)
-          }`,
-        );
-      } else {
+      if (!acceptDetectedShape(classifyFaceShape(landmarks[0]))) {
         setDetectMsg(
           "Face detected, but the shape estimate is uncertain. Please select manually.",
         );
       }
     } catch (error) {
       console.error("Face detection failed:", error);
+      if (await runServerDetection(sourceFile)) return;
       setDetectMsg(
         "Detection failed. Retry or select your face shape manually.",
       );
@@ -479,9 +498,9 @@ export default function FindMyStyle() {
     setTimeout(() => {
       if (imgRef.current) {
         if (imgRef.current.complete) {
-          runDetection(imgRef.current);
+          runDetection(imgRef.current, f);
         } else {
-          imgRef.current.onload = () => runDetection(imgRef.current);
+          imgRef.current.onload = () => runDetection(imgRef.current, f);
         }
       }
     }, 60);
@@ -540,15 +559,19 @@ export default function FindMyStyle() {
         if (preview && preview.startsWith("blob:"))
           URL.revokeObjectURL(preview);
         const url = URL.createObjectURL(blob);
+        const capturedFile = new File([blob], "camera-capture.jpg", {
+          type: "image/jpeg",
+        });
         setPreviewError(false);
         setPreview(url);
         closeCamera();
         setTimeout(() => {
           if (imgRef.current) {
             if (imgRef.current.complete) {
-              runDetection(imgRef.current);
+              runDetection(imgRef.current, capturedFile);
             } else {
-              imgRef.current.onload = () => runDetection(imgRef.current);
+              imgRef.current.onload = () =>
+                runDetection(imgRef.current, capturedFile);
             }
           }
         }, 60);
@@ -635,6 +658,29 @@ export default function FindMyStyle() {
     }
     action?.();
   };
+
+  const initialLoading =
+    (shapesLoading && faceShapes.length === 0) ||
+    (recommendations.loading &&
+      !recommendations.data &&
+      !recommendations.error);
+
+  if (initialLoading) {
+    return (
+      <main className="sml-dark min-h-screen">
+        <Seo
+          title="StyleMyLook — Men's Hairstyle & Beard Recommendations"
+          description="Find hairstyles and beard styles for your face shape. Compare consultation ideas, review barber-ready details, and save a guide for your next appointment."
+          path="/"
+          jsonLd={HOME_JSON_LD}
+        />
+        <BrandLoader
+          variant="fullscreen"
+          label="Loading your grooming consultation"
+        />
+      </main>
+    );
+  }
 
   return (
     <main className="sml-dark min-h-screen">
@@ -769,12 +815,6 @@ export default function FindMyStyle() {
                       >
                         {FACE_SHAPE_SHORT_COPY[shape.id] || shape.description}
                       </p>
-
-                      {shape.disabled && (
-                        <span className="face-shape-coming-soon">
-                          Coming soon
-                        </span>
-                      )}
                     </div>
                   </button>
                 );

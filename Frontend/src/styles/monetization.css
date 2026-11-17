@@ -31,6 +31,10 @@
   white-space: nowrap;
 }
 
+.app-admin-btn {
+  text-decoration: none;
+}
+
 .app-account-btn:hover {
   border-color: rgba(212, 173, 104, 0.6);
   background: rgba(212, 173, 104, 0.08);
@@ -81,6 +85,19 @@
   font-size: 0.52rem;
 }
 
+.access-badge--locked {
+  border-color: rgba(190, 112, 32, 0.42);
+  background: rgba(190, 112, 32, 0.1);
+  color: #9a5a13;
+}
+
+.access-badge--free,
+.access-badge--owned {
+  border-color: rgba(47, 128, 72, 0.38);
+  background: rgba(47, 128, 72, 0.1);
+  color: #2f7d48;
+}
+
 .style-card-body .access-badge {
   margin-bottom: 0.55rem;
 }
@@ -90,6 +107,22 @@
   border-color: rgba(212, 173, 104, 0.38);
   background: rgba(212, 173, 104, 0.08);
   color: #f0d7a2;
+}
+
+.guides-dark .access-badge--locked,
+.sml-dark .access-badge--locked {
+  border-color: rgba(238, 155, 63, 0.5);
+  background: rgba(238, 155, 63, 0.12);
+  color: #f3b35f;
+}
+
+.guides-dark .access-badge--free,
+.guides-dark .access-badge--owned,
+.sml-dark .access-badge--free,
+.sml-dark .access-badge--owned {
+  border-color: rgba(96, 200, 130, 0.4);
+  background: rgba(96, 200, 130, 0.12);
+  color: #8fe0a9;
 }
 
 .related-card .access-badge,
@@ -320,6 +353,87 @@
 .premium-unlock-btn:disabled {
   cursor: wait;
   opacity: 0.7;
+}
+
+.premium-lock-reopen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid rgba(169, 130, 91, 0.5);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  background: #f7f5f0;
+  color: #252622;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.premium-unlock-modal {
+  width: min(100%, 30rem);
+}
+
+.premium-unlock-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.2rem;
+  border: 1px solid rgba(212, 173, 104, 0.26);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  background: rgba(212, 173, 104, 0.07);
+}
+
+.premium-unlock-card div {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.premium-unlock-card strong {
+  color: #f0d7a2;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.premium-unlock-card span {
+  color: #a9a297;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.74rem;
+  text-transform: capitalize;
+}
+
+.premium-unlock-btn--modal {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+}
+
+.premium-buy-later {
+  width: 100%;
+  margin-top: 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 0.78rem 1rem;
+  background: transparent;
+  color: #d5cfc4;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.premium-buy-later:hover {
+  border-color: rgba(212, 173, 104, 0.45);
+  color: #f0d7a2;
+}
+
+.premium-buy-later:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .sml-modal-backdrop {

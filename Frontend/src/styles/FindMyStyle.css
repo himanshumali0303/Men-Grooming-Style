@@ -342,82 +342,18 @@
     transition-duration: 0.01ms !important;
   }
 }
-/* Face Shape Vector Images */
-
-.sml-dark .face-shape-icon {
-  width: 52px;
-  height: 60px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sml-dark .face-shape-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-  transition: transform 200ms ease;
-}
-
-.sml-dark button:hover .face-shape-image {
-  transform: scale(1.08);
-}
-
-.sml-dark .face-shape-card {
-  width: 100%;
-  min-height: 92px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px;
-  border: 1px solid #e8ddca;
-  border-radius: 12px;
-  background: #fff;
-  color: #252622;
-  text-align: left;
-  transition: all 200ms ease;
-}
-
-.sml-dark .face-shape-card:hover {
-  border-color: #a9825b;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
-}
-
-.sml-dark .face-shape-card.active {
-  border: 2px solid #a9825b;
-  background: #f8f3ec;
-  box-shadow: 0 3px 12px rgba(169, 130, 91, 0.12);
-}
-
-.sml-dark .face-shape-icon {
-  width: 52px;
-  height: 60px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sml-dark .face-shape-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
 /* FACE SHAPE SELECTION */
 
 .sml-dark .face-shape-card {
   width: 100%;
+  height: 100%;
   min-width: 0;
-  min-height: 125px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 8px;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.55rem 0.45rem 0.6rem;
   border: 1px solid #e8ddca;
   border-radius: 12px;
   background: #ffffff;
@@ -440,13 +376,16 @@
 }
 
 .sml-dark .face-shape-icon {
-  width: 72px;
-  height: 72px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  border-radius: 8px;
+  padding: 0.35rem 0.3rem 0;
+  background: #faf7f2;
 }
 
 .sml-dark .face-shape-image {
@@ -455,11 +394,36 @@
   height: 100%;
   object-fit: contain;
   object-position: center;
+  transform: none;
+  transition: transform 200ms ease;
+}
+
+.sml-dark .face-shape-card:hover .face-shape-image {
+  transform: scale(1.02);
 }
 
 .sml-dark .face-shape-info {
   width: 100%;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.sml-dark .face-shape-info p {
+  margin: 0;
+}
+
+.sml-dark .face-shape-info p:first-child {
+  margin-top: 0.1rem;
+  font-size: 0.82rem;
+}
+
+.sml-dark .face-shape-info p + p {
+  margin-top: 0.08rem;
+  font-size: 0.66rem;
+  line-height: 1.25;
 }
 
 .sml-dark .face-shape-card:focus-visible {
@@ -1221,14 +1185,14 @@
 }
 
 .sml-dark .style-card-media--beard {
-  display: block;
-  aspect-ratio: 16 / 11;
-  min-height: 180px;
+  display: flex;
+  aspect-ratio: 4 / 5;
   padding: 0.4rem;
 }
 
 .sml-dark .style-card-media--beard img {
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
 }
 
 .sml-dark .style-card-media--beard .beard-angle-media {
@@ -1271,13 +1235,18 @@
 }
 
 .sml-dark .style-card-heading h4 {
+  display: -webkit-box;
   min-width: 0;
+  min-height: 2.32rem;
+  overflow: hidden;
   margin: 0;
   color: var(--sml-text);
   font-family: "Manrope", system-ui, sans-serif;
   font-size: 0.86rem;
   font-weight: 700;
   line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .sml-dark .style-card-badge {
@@ -1342,10 +1311,28 @@
 .sml-dark .selected-guide-block {
   margin-top: 2rem;
   scroll-margin-top: 6rem;
+  animation: selected-guide-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .sml-dark .selected-guide-block + .selected-guide-block {
   margin-top: 1.5rem;
+}
+
+@keyframes selected-guide-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sml-dark .selected-guide-block {
+    animation: none;
+  }
 }
 
 .sml-dark .selected-guide-block .barber-guide-card {

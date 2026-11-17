@@ -5,6 +5,7 @@ import {
   DEFAULT_TITLE,
   SITE_NAME,
 } from "../config/site.js";
+import useSiteAssets from "../hooks/useSiteAssets.js";
 
 function getBaseUrl() {
   const configured = import.meta.env.VITE_SITE_URL?.trim();
@@ -76,14 +77,20 @@ export default function Seo({
   noindex = false,
   jsonLd,
 }) {
+  const { assets } = useSiteAssets();
+  const shareImage =
+    image || assets["home.hero"]?.imageUrl || DEFAULT_IMAGE;
+
   useEffect(() => {
     const base = getBaseUrl();
     const routePath = path || window.location.pathname;
     const url = `${base}${routePath.startsWith("/") ? routePath : `/${routePath}`}`;
-    const imageSource = image || DEFAULT_IMAGE;
-    const imageUrl = imageSource.startsWith("http")
-      ? imageSource
-      : `${base}${imageSource.startsWith("/") ? imageSource : `/${imageSource}`}`;
+    const imageSource = shareImage;
+    const imageUrl = imageSource
+      ? imageSource.startsWith("http")
+        ? imageSource
+        : `${base}${imageSource.startsWith("/") ? imageSource : `/${imageSource}`}`
+      : "";
 
     document.title = title;
     document.documentElement.lang = "en";
@@ -94,19 +101,21 @@ export default function Seo({
     setMeta("property", "og:description", description);
     setMeta("property", "og:url", url);
     setMeta("property", "og:site_name", SITE_NAME);
-    setMeta("property", "og:image", imageUrl);
-    setMeta("property", "og:image:alt", title);
-    setMeta("name", "twitter:card", "summary_large_image");
+    if (imageUrl) {
+      setMeta("property", "og:image", imageUrl);
+      setMeta("property", "og:image:alt", title);
+      setMeta("name", "twitter:card", "summary_large_image");
+      setMeta("name", "twitter:image", imageUrl);
+    }
     setMeta("name", "twitter:title", title);
     setMeta("name", "twitter:description", description);
-    setMeta("name", "twitter:image", imageUrl);
     setCanonical(url);
     setJsonLd(jsonLd ? absolutize(jsonLd, base) : null);
 
     return () => {
       setJsonLd(null);
     };
-  }, [description, image, jsonLd, noindex, path, title, type]);
+  }, [description, jsonLd, noindex, path, shareImage, title, type]);
 
   return null;
 }

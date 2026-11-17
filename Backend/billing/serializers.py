@@ -28,6 +28,8 @@ def serialize_entitlement(entitlement):
     return {
         "id": str(entitlement.id),
         "packId": entitlement.pack.slug,
+        "recommendationId": entitlement.recommendation_id or None,
+        "styleType": entitlement.style_type or None,
         "faceShapes": entitlement.pack.face_shapes or [],
         "grantedAt": entitlement.granted_at,
         "source": entitlement.source,
@@ -43,6 +45,8 @@ def serialize_order(order):
         "amount": order.amount_minor,
         "currency": order.currency,
         "packId": order.pack.slug,
+        "recommendationId": order.recommendation_id or None,
+        "styleType": order.style_type or None,
         "createdAt": order.created_at,
         "paidAt": order.paid_at,
     }

@@ -15,6 +15,7 @@ from billing.models import (
     PremiumPack,
     WebhookEvent,
 )
+from catalogue.models import FaceShape, Style, StyleRecommendation
 
 
 @override_settings(
@@ -47,14 +48,49 @@ class BillingApiTests(APITestCase):
         )
         self.client.force_authenticate(user=self.user)
 
-    def create_pending_order(self, razorpay_order_id="order_test"):
+    def create_pending_order(
+        self,
+        razorpay_order_id="order_test",
+        recommendation_id="",
+        style_type="",
+    ):
         return PaymentOrder.objects.create(
             user=self.user,
             pack=self.pack,
+            recommendation_id=recommendation_id,
+            style_type=style_type,
             amount_minor=self.pack.amount_minor,
             currency=self.pack.currency,
             razorpay_order_id=razorpay_order_id,
         )
+
+    def create_card(
+        self,
+        recommendation_id="hair-oval-crew-cut",
+        shape_code="oval",
+        slug="crew-cut-card",
+        name="Crew Cut Card",
+        pack=None,
+        style_type=Style.Type.HAIRSTYLE,
+    ):
+        shape, _ = FaceShape.objects.get_or_create(
+            code=shape_code, defaults={"name": shape_code.title()}
+        )
+        style, _ = Style.objects.get_or_create(
+            style_type=style_type,
+            slug=slug,
+            defaults={
+                "name": name,
+                "access_tier": Style.AccessTier.PREMIUM,
+                "premium_pack": pack or self.pack,
+            },
+        )
+        recommendation, _ = StyleRecommendation.objects.get_or_create(
+            style=style,
+            face_shape=shape,
+            defaults={"recommendation_id": recommendation_id},
+        )
+        return recommendation, style
 
     def payment_signature(self, order_id, payment_id):
         message = f"{order_id}|{payment_id}".encode("utf-8")
@@ -92,16 +128,23 @@ class BillingApiTests(APITestCase):
     @patch("billing.services.get_client")
     def test_create_order_uses_server_price_and_is_idempotent(self, get_client):
         get_client.return_value.order.create.return_value = {"id": "order_abc"}
+        recommendation, style = self.create_card()
+        body = {
+            "recommendationId": recommendation.recommendation_id,
+            "type": style.style_type,
+            "amount": 1,
+            "currency": "USD",
+        }
 
         first = self.client.post(
             "/api/v1/payments/razorpay/orders",
-            {"packId": "oval-complete", "amount": 1, "currency": "USD"},
+            body,
             format="json",
             HTTP_IDEMPOTENCY_KEY="checkout-1",
         )
         second = self.client.post(
             "/api/v1/payments/razorpay/orders",
-            {"packId": "oval-complete"},
+            body,
             format="json",
             HTTP_IDEMPOTENCY_KEY="checkout-1",
         )
@@ -115,11 +158,109 @@ class BillingApiTests(APITestCase):
         self.assertEqual(get_client.return_value.order.create.call_count, 1)
         self.assertEqual(PaymentOrder.objects.count(), 1)
 
-    @override_settings(RAZORPAY_KEY_ID="", RAZORPAY_KEY_SECRET="")
-    def test_create_order_fails_cleanly_without_configuration(self):
+    @patch("billing.services.get_client")
+    def test_create_card_order_uses_server_price_and_card_metadata(
+        self, get_client
+    ):
+        get_client.return_value.order.create.return_value = {"id": "order_card"}
+        recommendation, style = self.create_card()
+
         response = self.client.post(
             "/api/v1/payments/razorpay/orders",
-            {"packId": "oval-complete"},
+            {
+                "recommendationId": recommendation.recommendation_id,
+                "type": Style.Type.HAIRSTYLE,
+                "amount": 1,
+                "currency": "USD",
+                "packId": "inactive-pack",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["amount"], 49900)
+        self.assertEqual(response.data["currency"], "INR")
+        self.assertEqual(
+            response.data["card"]["recommendationId"],
+            recommendation.recommendation_id,
+        )
+        self.assertEqual(response.data["card"]["type"], Style.Type.HAIRSTYLE)
+        self.assertEqual(response.data["card"]["name"], style.name)
+        order = PaymentOrder.objects.get()
+        self.assertEqual(order.recommendation_id, recommendation.recommendation_id)
+        self.assertEqual(order.style_type, Style.Type.HAIRSTYLE)
+        self.assertEqual(order.amount_minor, 49900)
+
+    @patch("billing.services.get_client")
+    def test_create_beard_card_order_uses_beard_metadata(self, get_client):
+        get_client.return_value.order.create.return_value = {
+            "id": "order_beard_card"
+        }
+        recommendation, style = self.create_card(
+            recommendation_id="beard-oval-short-beard",
+            slug="short-beard-card",
+            name="Short Beard Card",
+            style_type=Style.Type.BEARD,
+        )
+
+        response = self.client.post(
+            "/api/v1/payments/razorpay/orders",
+            {
+                "recommendationId": recommendation.recommendation_id,
+                "type": Style.Type.BEARD,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["card"]["type"], Style.Type.BEARD)
+        self.assertEqual(response.data["card"]["name"], style.name)
+        order = PaymentOrder.objects.get()
+        self.assertEqual(order.style_type, Style.Type.BEARD)
+        self.assertEqual(order.recommendation_id, recommendation.recommendation_id)
+
+    @patch("billing.services.get_client")
+    def test_create_card_order_rejects_already_owned_card(self, get_client):
+        recommendation, style = self.create_card()
+        Entitlement.objects.create(
+            user=self.user,
+            pack=self.pack,
+            recommendation_id=recommendation.recommendation_id,
+            style_type=style.style_type,
+        )
+
+        response = self.client.post(
+            "/api/v1/payments/razorpay/orders",
+            {
+                "recommendationId": recommendation.recommendation_id,
+                "type": style.style_type,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(PaymentOrder.objects.count(), 0)
+        get_client.assert_not_called()
+
+    def test_create_card_order_rejects_unknown_card(self):
+        response = self.client.post(
+            "/api/v1/payments/razorpay/orders",
+            {"recommendationId": "missing-card", "type": "hairstyle"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("recommendationId", response.data["error"]["fields"])
+
+    @override_settings(RAZORPAY_KEY_ID="", RAZORPAY_KEY_SECRET="")
+    def test_create_order_fails_cleanly_without_configuration(self):
+        recommendation, style = self.create_card()
+        response = self.client.post(
+            "/api/v1/payments/razorpay/orders",
+            {
+                "recommendationId": recommendation.recommendation_id,
+                "type": style.style_type,
+            },
             format="json",
         )
 
@@ -127,30 +268,23 @@ class BillingApiTests(APITestCase):
         self.assertEqual(response.data["error"]["code"], "service_unavailable")
         self.assertEqual(PaymentOrder.objects.count(), 0)
 
-    @patch("billing.services.get_client")
-    def test_create_order_rejects_already_owned_pack(self, get_client):
-        Entitlement.objects.create(user=self.user, pack=self.pack)
-
-        response = self.client.post(
-            "/api/v1/payments/razorpay/orders",
-            {"packId": "oval-complete"},
-            format="json",
-        )
-
-        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
-        self.assertEqual(response.data["error"]["code"], "conflict")
-        self.assertEqual(PaymentOrder.objects.count(), 0)
-        get_client.assert_not_called()
-
     def test_create_order_rejects_inactive_pack(self):
+        recommendation, style = self.create_card(
+            slug="inactive-pack-card",
+            name="Inactive Pack Card",
+            pack=self.inactive_pack,
+        )
         response = self.client.post(
             "/api/v1/payments/razorpay/orders",
-            {"packId": "inactive-pack"},
+            {
+                "recommendationId": recommendation.recommendation_id,
+                "type": style.style_type,
+            },
             format="json",
         )
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("packId", response.data["error"]["fields"])
+        self.assertIn("recommendationId", response.data["error"]["fields"])
 
     @patch("billing.services.get_client")
     def test_verify_payment_grants_entitlement_once(self, get_client):
@@ -184,6 +318,65 @@ class BillingApiTests(APITestCase):
         self.assertEqual(
             first.data["entitlements"][0]["packId"], "oval-complete"
         )
+
+    @patch("billing.services.get_client")
+    def test_verify_grants_only_the_purchased_card(self, get_client):
+        recommendation, style = self.create_card()
+        self.create_pending_order(
+            recommendation_id=recommendation.recommendation_id,
+            style_type=style.style_type,
+        )
+        get_client.return_value.payment.fetch.return_value = {
+            "id": "pay_card",
+            "order_id": "order_test",
+            "amount": 49900,
+            "currency": "INR",
+            "status": "captured",
+        }
+
+        response = self.client.post(
+            "/api/v1/payments/razorpay/verify",
+            {
+                "razorpayOrderId": "order_test",
+                "razorpayPaymentId": "pay_card",
+                "razorpaySignature": self.payment_signature(
+                    "order_test", "pay_card"
+                ),
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        entitlement = Entitlement.objects.get()
+        self.assertEqual(
+            entitlement.recommendation_id,
+            recommendation.recommendation_id,
+        )
+        self.assertEqual(entitlement.style_type, style.style_type)
+        payload = response.data["entitlements"][0]
+        self.assertEqual(
+            payload["recommendationId"], recommendation.recommendation_id
+        )
+        self.assertEqual(payload["styleType"], style.style_type)
+
+        other_recommendation, other_style = self.create_card(
+            recommendation_id="hair-square-crew-cut",
+            shape_code="square",
+            slug="square-crew-cut-card",
+            name="Square Crew Cut Card",
+        )
+        get_client.return_value.order.create.return_value = {
+            "id": "order_other_card"
+        }
+        other_order = self.client.post(
+            "/api/v1/payments/razorpay/orders",
+            {
+                "recommendationId": other_recommendation.recommendation_id,
+                "type": other_style.style_type,
+            },
+            format="json",
+        )
+        self.assertEqual(other_order.status_code, status.HTTP_201_CREATED)
 
     @patch("billing.services.get_client")
     def test_verify_rejects_bad_signature_and_amount_mismatch(self, get_client):
@@ -249,12 +442,23 @@ class BillingApiTests(APITestCase):
         self.assertEqual(response.data["error"]["code"], "not_found")
         get_client.assert_not_called()
 
-    def test_me_entitlements_returns_only_current_users_active_entitlements(self):
+    def test_me_entitlements_returns_only_current_users_card_entitlements(self):
+        Entitlement.objects.create(
+            user=self.user,
+            pack=self.pack,
+            recommendation_id="hair-oval-crew-cut",
+            style_type="hairstyle",
+        )
         Entitlement.objects.create(user=self.user, pack=self.pack)
         other = User.objects.create_user(
             email="entitled-other@example.com", password="A-strong-password-123"
         )
-        Entitlement.objects.create(user=other, pack=self.pack)
+        Entitlement.objects.create(
+            user=other,
+            pack=self.pack,
+            recommendation_id="hair-square-crew-cut",
+            style_type="hairstyle",
+        )
 
         response = self.client.get("/api/v1/me/entitlements")
 
@@ -263,6 +467,14 @@ class BillingApiTests(APITestCase):
         self.assertEqual(
             response.data["results"][0]["packId"],
             "oval-complete",
+        )
+        self.assertEqual(
+            response.data["results"][0]["recommendationId"],
+            "hair-oval-crew-cut",
+        )
+        self.assertEqual(
+            response.data["results"][0]["styleType"],
+            "hairstyle",
         )
         self.assertNotIn(
             str(other.id),

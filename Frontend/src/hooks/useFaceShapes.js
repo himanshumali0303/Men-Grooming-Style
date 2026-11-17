@@ -5,6 +5,11 @@ import { normalizeFaceShapes } from "../utils/catalog.js";
 let cachedShapes = null;
 let pendingRequest = null;
 
+export function clearFaceShapesCache() {
+  cachedShapes = null;
+  pendingRequest = null;
+}
+
 function fetchFaceShapes(force = false) {
   if (!force && cachedShapes) return Promise.resolve(cachedShapes);
   if (!force && pendingRequest) return pendingRequest;

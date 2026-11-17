@@ -2,6 +2,8 @@ from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from billing.models import Entitlement, PremiumPack
+
 from .models import User
 
 
@@ -24,6 +26,7 @@ class AuthApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["user"]["email"], "user@example.com")
         self.assertEqual(response.data["user"]["displayName"], "Style User")
+        self.assertFalse(response.data["user"]["isStaff"])
         self.assertIn("access", response.data)
         self.assertIn("refresh", response.data)
         self.assertNotIn("password", response.data["user"])
@@ -76,6 +79,49 @@ class AuthApiTests(APITestCase):
         self.assertEqual(refreshed.status_code, status.HTTP_200_OK)
         self.assertIn("access", refreshed.data)
         self.assertIn("refresh", refreshed.data)
+
+    def test_me_returns_card_entitlements_only(self):
+        user = User.objects.create_user(
+            email="cards@example.com", password="A-strong-password-123"
+        )
+        pack = PremiumPack.objects.create(
+            slug="oval-card-pack",
+            name="Oval cards",
+            amount_minor=49900,
+            currency="INR",
+        )
+        Entitlement.objects.create(
+            user=user,
+            pack=pack,
+            recommendation_id="hair-oval-crew-cut",
+            style_type="hairstyle",
+        )
+        Entitlement.objects.create(user=user, pack=pack)
+        self.client.force_authenticate(user)
+
+        response = self.client.get("/api/v1/auth/me")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data["entitlements"]), 1)
+        entitlement = response.data["entitlements"][0]
+        self.assertEqual(
+            entitlement["recommendationId"], "hair-oval-crew-cut"
+        )
+        self.assertEqual(entitlement["styleType"], "hairstyle")
+        self.assertEqual(entitlement["packId"], "oval-card-pack")
+
+    def test_me_reports_staff_flag(self):
+        user = User.objects.create_user(
+            email="staff@example.com",
+            password="A-strong-password-123",
+            is_staff=True,
+        )
+        self.client.force_authenticate(user)
+
+        response = self.client.get("/api/v1/auth/me")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["isStaff"])
 
     def test_invalid_login_is_generic_and_unauthorized_me_is_normalized(self):
         login = self.client.post(

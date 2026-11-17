@@ -9,6 +9,7 @@ import {
   Scissors,
   Upload,
 } from "lucide-react";
+import useSiteAssets from "../hooks/useSiteAssets.js";
 
 const benefits = [
   { icon: ScanFace, label: "Matched to your face shape" },
@@ -25,21 +26,26 @@ export default function ConsultationHero({
 }) {
   const activeShapeName =
     faceShapes.find((shape) => shape.id === activeShape)?.name || "Oval";
+  const { assets } = useSiteAssets();
+  const heroImage =
+    assets["home.hero"]?.imageUrl || assets["hairstyle.texture.straight"]?.imageUrl;
 
   return (
     <section
       className="consultation-hero"
       aria-labelledby="consultation-hero-title"
     >
-      <div className="consultation-hero-media" aria-hidden="true">
-        <img
-          src="/images/mens-grooming-hero.png"
-          alt=""
-          loading="eager"
-          fetchPriority="high"
-          decoding="async"
-        />
-      </div>
+      {heroImage && (
+        <div className="consultation-hero-media" aria-hidden="true">
+          <img
+            src={heroImage}
+            alt=""
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+          />
+        </div>
+      )}
       <div className="consultation-hero-overlay" aria-hidden="true" />
 
       <div className="consultation-hero-inner">

@@ -1,16 +1,41 @@
 import React from "react";
-import { Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
+
+const BADGES = {
+  free: {
+    compact: "Free",
+    full: "Free guide",
+    title: "Free guide",
+    icon: Check,
+  },
+  owned: {
+    compact: "Unlocked",
+    full: "Unlocked guide",
+    title: "Unlocked guide",
+    icon: Check,
+  },
+  locked: {
+    compact: "Premium",
+    full: "Premium guide",
+    title: "Premium guide",
+    icon: Lock,
+  },
+};
 
 export default function AccessBadge({ access, compact = false }) {
-  if (access?.state !== "locked") return null;
+  const badge = BADGES[access?.state];
+  if (!badge) return null;
 
+  const Icon = badge.icon;
   return (
     <span
-      className={`access-badge${compact ? " access-badge--compact" : ""}`}
-      title="Premium guide"
+      className={`access-badge access-badge--${access.state}${
+        compact ? " access-badge--compact" : ""
+      }`}
+      title={badge.title}
     >
-      <Lock size={compact ? 11 : 12} aria-hidden="true" />
-      {compact ? "Premium" : "Premium guide"}
+      <Icon size={compact ? 11 : 12} aria-hidden="true" />
+      {compact ? badge.compact : badge.full}
     </span>
   );
 }

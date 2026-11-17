@@ -3,8 +3,13 @@ import { LogOut, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { usePremium } from "../context/PremiumContext.jsx";
 
-function shapeLabel(shape) {
-  return shape ? shape.charAt(0).toUpperCase() + shape.slice(1) : "";
+function entitlementLabel(entitlement) {
+  if (!entitlement.recommendationId) {
+    return entitlement.packId;
+  }
+  return entitlement.recommendationId
+    .replace(/^(hair|beard)-[a-z]+-/, "")
+    .replaceAll("-", " ");
 }
 
 export default function AuthDialog() {
@@ -48,6 +53,11 @@ export default function AuthDialog() {
   }, [accountOpen]);
 
   if (!accountOpen) return null;
+
+  const activeEntitlements = entitlements.filter(
+    (entitlement) =>
+      entitlement.status === "active" && entitlement.recommendationId,
+  );
 
   const submit = async (event) => {
     event.preventDefault();
@@ -121,28 +131,32 @@ export default function AuthDialog() {
                 <strong>Signed in</strong>
               </div>
               <div className="account-summary-row">
-                <span>Premium guides</span>
+                <span>Premium cards</span>
                 <strong>
-                  {entitlements.length > 0
-                    ? `${entitlements.length} active pack${
-                        entitlements.length === 1 ? "" : "s"
-                      }`
-                    : "Not unlocked yet"}
+                  {activeEntitlements.length > 0
+                    ? `${activeEntitlements.length} unlocked`
+                    : "None unlocked yet"}
                 </strong>
               </div>
             </div>
 
-            {entitlements.length > 0 ? (
+            {activeEntitlements.length > 0 ? (
               <ul className="account-entitlements">
-                {entitlements.map((entitlement) => (
-                  <li key={entitlement.id || entitlement.packId}>
+                {activeEntitlements.map((entitlement) => (
+                  <li
+                    key={
+                      entitlement.id ||
+                      `${entitlement.recommendationId}-${entitlement.styleType}`
+                    }
+                  >
                     <ShieldCheck size={15} aria-hidden="true" />
                     <div>
-                      <strong>{entitlement.packId}</strong>
+                      <strong>{entitlementLabel(entitlement)}</strong>
                       <span>
-                        {entitlement.faceShapes?.length
-                          ? entitlement.faceShapes.map(shapeLabel).join(", ")
-                          : "All face shapes"}
+                        {entitlement.styleType === "beard"
+                          ? "Beard guide"
+                          : "Hairstyle guide"}{" "}
+                        · one face-shape card
                       </span>
                     </div>
                   </li>
@@ -160,7 +174,7 @@ export default function AuthDialog() {
                 }}
               >
                 <Sparkles size={16} aria-hidden="true" />
-                Browse premium packs
+                How premium cards work
               </button>
               <button
                 type="button"

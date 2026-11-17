@@ -42,6 +42,8 @@ class PaymentOrder(models.Model):
     pack = models.ForeignKey(
         PremiumPack, on_delete=models.PROTECT, related_name="payment_orders"
     )
+    recommendation_id = models.CharField(max_length=160, blank=True, db_index=True)
+    style_type = models.CharField(max_length=16, blank=True)
     status = models.CharField(
         max_length=16, choices=Status.choices, default=Status.PENDING
     )
@@ -87,6 +89,8 @@ class Entitlement(models.Model):
     pack = models.ForeignKey(
         PremiumPack, on_delete=models.PROTECT, related_name="entitlements"
     )
+    recommendation_id = models.CharField(max_length=160, blank=True)
+    style_type = models.CharField(max_length=16, blank=True)
     order = models.ForeignKey(
         PaymentOrder,
         null=True,
@@ -108,12 +112,20 @@ class Entitlement(models.Model):
         ordering = ["-granted_at"]
         constraints = [
             models.UniqueConstraint(
-                fields=["user", "pack"], name="unique_user_pack_entitlement"
+                fields=["user", "pack", "recommendation_id", "style_type"],
+                name="unique_user_pack_card_entitlement",
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=["user", "recommendation_id", "style_type"],
+                name="entitlement_card_lookup",
             )
         ]
 
     def __str__(self):
-        return f"{self.user} -> {self.pack.slug} ({self.status})"
+        card = self.recommendation_id or "pack"
+        return f"{self.user} -> {card}/{self.style_type or '-'} ({self.status})"
 
 
 class WebhookEvent(models.Model):

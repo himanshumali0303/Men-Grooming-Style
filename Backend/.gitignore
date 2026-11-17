@@ -9,3 +9,5 @@ media/
 .pytest_cache/
 .coverage
 htmlcov/
+
+protected_media/

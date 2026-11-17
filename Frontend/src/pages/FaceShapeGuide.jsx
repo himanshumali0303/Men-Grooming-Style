@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import AccessBadge from "../components/AccessBadge.jsx";
 import { ErrorState, LoadingState } from "../components/AsyncState.jsx";
 import Seo from "../components/Seo.jsx";
-import { celebrityShapes } from "../data/celebrities.js";
+import useCelebrities from "../hooks/useCelebrities.js";
 import useCatalogueList from "../hooks/useCatalogueList.js";
 import useFaceShapes from "../hooks/useFaceShapes.js";
 import "../styles/content-pages.css";
@@ -11,6 +11,7 @@ import "../styles/content-pages.css";
 export default function FaceShapeGuide() {
   const hairstyles = useCatalogueList("hairstyle");
   const beards = useCatalogueList("beard");
+  const celebrities = useCelebrities();
   const {
     faceShapes,
     loading: shapesLoading,
@@ -44,7 +45,7 @@ export default function FaceShapeGuide() {
     <main className="content-page">
       <Seo
         title="Men's Face Shape Grooming Guide | StyleMyLook"
-        description="Understand common face shapes and compare hairstyle and beard guidance for oval, round, square, heart, diamond, oblong, and triangle faces."
+        description="Understand common face shapes and compare hairstyle and beard guidance for oval, round, square, heart and triangle, diamond, and oblong faces."
         path="/face-shapes"
         jsonLd={jsonLd}
       />
@@ -92,8 +93,8 @@ export default function FaceShapeGuide() {
             const beardMatches = beards.items
               .filter((style) => style.faceShapes.includes(shape.id))
               .slice(0, 4);
-            const celebrities =
-              celebrityShapes.find((item) => item.id === shape.id)
+            const shapeCelebrities =
+              celebrities.shapes.find((item) => item.id === shape.id)
                 ?.celebrities || [];
             return (
               <section
@@ -161,11 +162,11 @@ export default function FaceShapeGuide() {
                   </p>
                 )}
 
-                {celebrities.length > 0 && (
+                {shapeCelebrities.length > 0 && (
                   <div className="shape-guide-celebrities">
                     <span>Reference faces</span>
                     <div>
-                      {celebrities.map((person) => (
+                      {shapeCelebrities.map((person) => (
                         <span key={person.name}>{person.name}</span>
                       ))}
                     </div>

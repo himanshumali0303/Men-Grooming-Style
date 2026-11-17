@@ -1,8 +1,9 @@
 from billing.models import Entitlement
+from billing.serializers import format_price
 from catalogue.models import Style
 
 
-def owned_pack_ids(user):
+def owned_card_keys(user):
     if user is None or not user.is_authenticated:
         return set()
     if user.is_staff:
@@ -10,50 +11,85 @@ def owned_pack_ids(user):
     return set(
         Entitlement.objects.filter(
             user=user, status=Entitlement.Status.ACTIVE
-        ).values_list("pack_id", flat=True)
+        )
+        .exclude(recommendation_id="")
+        .values_list("recommendation_id", "style_type")
     )
 
 
-def pack_covers_face_shape(pack, face_shape_code):
+def _recommendation_for(style, face_shape_code=None):
+    recommendations = list(style.recommendations.all())
+    if not recommendations:
+        return None
+    if face_shape_code:
+        for recommendation in recommendations:
+            if recommendation.face_shape_id == face_shape_code:
+                return recommendation
+        return None
+    by_shape = {
+        recommendation.face_shape_id: recommendation
+        for recommendation in recommendations
+    }
+    shape_order = (style.data or {}).get("faceShapes") or []
+    if isinstance(shape_order, list):
+        for shape_code in shape_order:
+            if shape_code in by_shape:
+                return by_shape[shape_code]
+    return recommendations[0]
+
+
+def _price_payload(pack):
     if pack is None:
-        return False
-    covered = pack.face_shapes or []
-    return not covered or face_shape_code in covered
+        return None
+    return {
+        "amount": pack.amount_minor,
+        "currency": pack.currency,
+        "display": format_price(pack.amount_minor, pack.currency),
+    }
 
 
-def compute_access(style, user, face_shape_code=None, owned_ids=None):
+def compute_access(
+    style,
+    user,
+    face_shape_code=None,
+    owned_cards=None,
+    recommendation=None,
+):
+    if recommendation is None:
+        recommendation = _recommendation_for(style, face_shape_code)
+    card_id = (
+        recommendation.recommendation_id if recommendation is not None else None
+    )
+
     if style.access_tier == Style.AccessTier.FREE:
         return {
             "tier": "free",
             "state": "free",
             "packId": None,
+            "recommendationId": card_id,
+            "styleType": style.style_type,
+            "price": None,
             "previewOnly": False,
         }
 
     pack = style.premium_pack
-    pack_id = style.premium_pack_id
-
-    if user is not None and user.is_authenticated:
-        if user.is_staff:
-            return {
-                "tier": "premium",
-                "state": "owned",
-                "packId": pack.slug if pack else None,
-                "previewOnly": False,
-            }
-        if owned_ids is None:
-            owned_ids = owned_pack_ids(user)
-        if pack_id in owned_ids and pack_covers_face_shape(pack, face_shape_code):
-            return {
-                "tier": "premium",
-                "state": "owned",
-                "packId": pack.slug if pack else None,
-                "previewOnly": False,
-            }
-
-    return {
+    if owned_cards is None:
+        owned_cards = owned_card_keys(user)
+    owned = (
+        owned_cards is None
+        or (
+            card_id is not None
+            and (card_id, style.style_type) in owned_cards
+        )
+    )
+    payload = {
         "tier": "premium",
-        "state": "locked",
+        "state": "owned" if owned else "locked",
         "packId": pack.slug if pack else None,
-        "previewOnly": True,
+        "recommendationId": card_id,
+        "styleType": style.style_type,
+        "name": style.name,
+        "price": _price_payload(pack),
+        "previewOnly": not owned,
     }
+    return payload

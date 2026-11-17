@@ -1,6 +1,5 @@
 import hashlib
 import json
-import uuid
 
 from django.conf import settings
 from django.shortcuts import get_object_or_404
@@ -11,15 +10,17 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from catalogue.models import Style, StyleRecommendation
 from common.exceptions import Conflict, ServiceUnavailable
 from .models import Entitlement, PaymentOrder, PremiumPack
 from .serializers import (
+    format_price,
     serialize_entitlement,
     serialize_order,
     serialize_pack,
 )
 from .services import (
-    active_entitlement,
+    active_card_entitlement,
     create_order_for_pack,
     process_webhook_event,
     verify_payment,
@@ -49,6 +50,7 @@ class EntitlementListView(APIView):
             Entitlement.objects.filter(
                 user=request.user, status=Entitlement.Status.ACTIVE
             )
+            .exclude(recommendation_id="")
             .select_related("pack", "order")
             .order_by("-granted_at")
         )
@@ -57,21 +59,38 @@ class EntitlementListView(APIView):
         )
 
 
-def find_pack(pack_id):
-    if not pack_id:
-        raise ValidationError({"packId": ["This field is required."]})
-    pack = PremiumPack.objects.filter(active=True, slug=pack_id).first()
-    if pack is not None:
-        return pack
-    try:
-        pack_uuid = uuid.UUID(str(pack_id))
-    except (TypeError, ValueError):
-        pack_uuid = None
-    if pack_uuid is not None:
-        pack = PremiumPack.objects.filter(active=True, id=pack_uuid).first()
-    if pack is None:
-        raise ValidationError({"packId": ["Unknown or inactive pack."]})
-    return pack
+def find_card(recommendation_id, style_type):
+    if not recommendation_id:
+        raise ValidationError({"recommendationId": ["This field is required."]})
+    if style_type not in (Style.Type.HAIRSTYLE, Style.Type.BEARD):
+        raise ValidationError(
+            {"type": ['Must be either "hairstyle" or "beard".']}
+        )
+    recommendation = (
+        StyleRecommendation.objects.select_related(
+            "style", "style__premium_pack", "face_shape"
+        )
+        .filter(
+            recommendation_id=recommendation_id,
+            style__style_type=style_type,
+        )
+        .first()
+    )
+    if recommendation is None:
+        raise ValidationError(
+            {"recommendationId": ["Unknown recommendation card."]}
+        )
+    style = recommendation.style
+    if style.access_tier != Style.AccessTier.PREMIUM:
+        raise ValidationError(
+            {"recommendationId": ["This guide is already free."]}
+        )
+    pack = style.premium_pack
+    if pack is None or not pack.active:
+        raise ValidationError(
+            {"recommendationId": ["This guide is not available for purchase."]}
+        )
+    return recommendation, style, pack
 
 
 class CreateOrderView(APIView):
@@ -80,13 +99,37 @@ class CreateOrderView(APIView):
     throttle_scope = "payments"
 
     def post(self, request):
-        pack = find_pack(request.data.get("packId"))
-        if active_entitlement(request.user, pack):
-            raise Conflict("You already own this pack.")
+        recommendation_id = str(
+            request.data.get("recommendationId") or ""
+        ).strip()
+        style_type = str(request.data.get("type") or "").strip()
+        recommendation, style, pack = find_card(
+            recommendation_id, style_type
+        )
+        if active_card_entitlement(
+            request.user, recommendation.recommendation_id, style.style_type
+        ):
+            raise Conflict("You already own this guide.")
+        card = {
+            "recommendationId": recommendation.recommendation_id,
+            "type": style.style_type,
+            "name": style.name,
+            "faceShape": recommendation.face_shape_id,
+            "packId": pack.slug,
+            "price": {
+                "amount": pack.amount_minor,
+                "currency": pack.currency,
+                "display": format_price(pack.amount_minor, pack.currency),
+            },
+        }
 
         idempotency_key = request.headers.get("Idempotency-Key", "").strip()
         order, created = create_order_for_pack(
-            request.user, pack, idempotency_key=idempotency_key
+            request.user,
+            pack,
+            idempotency_key=idempotency_key,
+            recommendation_id=recommendation.recommendation_id,
+            style_type=style.style_type,
         )
         return Response(
             {
@@ -99,6 +142,7 @@ class CreateOrderView(APIView):
                     "id": pack.slug,
                     "name": pack.name,
                 },
+                "card": card,
             },
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )

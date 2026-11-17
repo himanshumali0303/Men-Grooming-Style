@@ -7,3 +7,5 @@ setuptools>=70,<81
 python-dotenv>=1.0,<2
 django-cors-headers>=4.6,<5
 psycopg[binary]>=3.2,<4
+Pillow>=11,<12
+mediapipe==0.10.35

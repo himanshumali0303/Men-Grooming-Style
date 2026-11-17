@@ -60,9 +60,19 @@ export function subscribeSession(listener) {
   return () => sessionListeners.delete(listener);
 }
 
+const PROTECTED_MEDIA_PREFIX = "/api/v1/catalogue/media/";
+
 export function apiUrl(path) {
   if (/^https?:\/\//i.test(path)) return path;
+  if (path.startsWith("/api/") || path.startsWith("/media/")) return path;
   return `${API_BASE_URL}/${String(path).replace(/^\/+/, "")}`;
+}
+
+export function isProtectedMediaUrl(path) {
+  return (
+    typeof path === "string" &&
+    path.startsWith(PROTECTED_MEDIA_PREFIX)
+  );
 }
 
 async function parseResponse(response) {
@@ -210,4 +220,48 @@ export async function apiRequest(path, options = {}) {
   }
 
   return data;
+}
+
+
+export async function detectFaceShape(file) {
+  const body = new FormData();
+  body.append("image", file);
+  return apiRequest("/catalogue/face-shape/detect", {
+    method: "POST",
+    body,
+    auth: false,
+  });
+}
+
+
+export async function fetchMediaBlob(path) {
+  let session = getStoredSession();
+  let response = await fetch(apiUrl(path), {
+    headers: session?.access
+      ? { Authorization: `Bearer ${session.access}` }
+      : {},
+  });
+
+  if (response.status === 401 && session?.refresh) {
+    try {
+      const access = await refreshSession();
+      response = await fetch(apiUrl(path), {
+        headers: { Authorization: `Bearer ${access}` },
+      });
+    } catch {
+      clearStoredSession();
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(
+      response.status === 403
+        ? "This media requires an active guide pack."
+        : "The media file could not be loaded.",
+      response.status,
+      response.status === 403 ? "media_forbidden" : "media_failed",
+    );
+  }
+
+  return response.blob();
 }

@@ -1,6 +1,7 @@
 from django.conf import settings
 
 from .access import compute_access
+from .media import public_preview_url, public_style_preview_url, style_media_url
 
 COMMON_GUIDE_FIELDS = [
     "family",
@@ -57,6 +58,20 @@ def media_url(url):
     return url
 
 
+def uploaded_style_image_url(style):
+    image = getattr(style, "image", None)
+    if not image:
+        return None
+    try:
+        return media_url(image.url)
+    except (AttributeError, ValueError):
+        return None
+
+
+def style_image_url(style):
+    return uploaded_style_image_url(style) or media_url(style.image_url)
+
+
 def style_face_shapes(style):
     data = style.data or {}
     shapes = data.get("faceShapes")
@@ -98,24 +113,54 @@ def choose_media(style, recommendation):
     return media_sets[0] if media_sets else None
 
 
-def serialize_media(media, locked=False):
+def _has_style_file(media, view):
+    return bool(
+        getattr(media, f"{view}_image", None)
+        or getattr(media, f"{view}_optimized", None)
+    )
+
+
+def serialize_media(media, access=None, locked=False):
     if media is None:
         return {"front": None, "side": None, "back": None} if not locked else {"front": None}
-    payload = {
-        "front": media_url(media.front_url),
-        "side": media_url(media.side_url),
-        "back": media_url(media.back_url),
-    }
+
+    access = access or {}
+    locked = locked or access.get("state") == "locked"
+    owned = access.get("state") in {"free", "owned"}
+    preview = public_style_preview_url(media, "front")
+
+    if _has_style_file(media, "front") or _has_style_file(media, "side") or _has_style_file(media, "back"):
+        if access.get("state") == "free":
+            payload = {
+                view: public_style_preview_url(media, view)
+                for view in ("front", "side", "back")
+            }
+        else:
+            payload = {
+                view: style_media_url(media, view, owned=owned and not locked)
+                for view in ("front", "side", "back")
+            }
+        if preview:
+            payload["preview"] = preview
+    else:
+        payload = {
+            "front": media_url(media.front_url),
+            "side": media_url(media.side_url),
+            "back": media_url(media.back_url),
+        }
     if locked:
-        return {"front": payload["front"]}
+        return {
+            "front": payload.get("preview") or payload.get("front"),
+            **({"preview": payload["preview"]} if payload.get("preview") else {}),
+        }
     return payload
 
 
 def serialize_summary(style, recommendation, media, access):
     data = style.data or {}
     locked = access["state"] == "locked"
-    media_payload = serialize_media(media, locked=locked)
-    image_url = media_payload.get("front") or media_url(style.image_url)
+    media_payload = serialize_media(media, access=access, locked=locked)
+    image_url = media_payload.get("front") or style_image_url(style)
     payload = {
         "slug": style.slug,
         "type": style.style_type,
@@ -152,7 +197,7 @@ def serialize_detail(style, recommendation, media, access):
     locked = access["state"] == "locked"
 
     if locked:
-        media_payload = serialize_media(media, locked=True)
+        media_payload = serialize_media(media, access=access, locked=True)
         payload = {
             "slug": style.slug,
             "type": style.style_type,
@@ -163,7 +208,7 @@ def serialize_detail(style, recommendation, media, access):
             "faceShape": shape_code,
             "maintenance": style.maintenance,
             "imageUrl": (
-                media_payload.get("front") or media_url(style.image_url)
+                media_payload.get("front") or style_image_url(style)
             ),
             "media": media_payload,
             "sourceIds": style.source_ids or [],
@@ -195,13 +240,13 @@ def serialize_detail(style, recommendation, media, access):
         "category": style.category,
         "description": style.description,
         "imageUrl": (
-            serialize_media(media).get("front") or media_url(style.image_url)
+            serialize_media(media, access=access).get("front") or style_image_url(style)
         ),
         "faceShapes": style_face_shapes(style),
         "faceShape": shape_code,
         "compatibility": style.compatibility,
         "maintenance": style.maintenance,
-        "media": serialize_media(media),
+        "media": serialize_media(media, access=access),
         "access": access,
     }
 
@@ -250,5 +295,60 @@ def serialize_recommendation(recommendation, access, media):
     return payload
 
 
-def build_access(style, user, face_shape_code, owned_ids=None):
-    return compute_access(style, user, face_shape_code, owned_ids)
+def build_access(
+    style,
+    user,
+    face_shape_code,
+    owned_cards=None,
+    recommendation=None,
+):
+    return compute_access(
+        style,
+        user,
+        face_shape_code,
+        owned_cards,
+        recommendation=recommendation,
+    )
+
+
+def serialize_face_shape(shape):
+    image = public_preview_url(shape.image)
+    preview = public_preview_url(shape.image_preview) or image
+    return {
+        "id": shape.code,
+        "name": shape.name,
+        "description": shape.description,
+        "illustration": shape.illustration,
+        "imageUrl": image,
+        "imagePreviewUrl": preview,
+        "recommendationSupported": shape.recommendation_supported,
+    }
+
+
+def serialize_celebrity(celebrity):
+    image = public_preview_url(celebrity.image)
+    preview = public_preview_url(celebrity.image_preview) or image
+    return {
+        "id": str(celebrity.pk),
+        "slug": celebrity.slug,
+        "name": celebrity.name,
+        "faceShape": celebrity.face_shape_id,
+        "imageUrl": image,
+        "imagePreviewUrl": preview,
+        "sortOrder": celebrity.sort_order,
+        "data": celebrity.data or {},
+    }
+
+
+def serialize_site_asset(asset):
+    image = public_preview_url(asset.image)
+    preview = public_preview_url(asset.image_preview) or image
+    return {
+        "key": asset.key,
+        "label": asset.label,
+        "kind": asset.kind,
+        "imageUrl": image,
+        "imagePreviewUrl": preview,
+        "sortOrder": asset.sort_order,
+        "data": asset.data or {},
+    }

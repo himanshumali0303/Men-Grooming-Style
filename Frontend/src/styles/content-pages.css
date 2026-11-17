@@ -731,3 +731,123 @@
   font-size: 0.68rem;
   line-height: 1.55;
 }
+
+/* About page */
+
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.about-card {
+  padding: 1.25rem 1.35rem;
+  border: 1px solid #292725;
+  border-radius: 15px;
+  background:
+    linear-gradient(180deg, rgba(26, 26, 29, 0.9), rgba(15, 15, 17, 0.94));
+}
+
+.about-card h3 {
+  margin: 0;
+  color: #f5f1e9;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.about-card p {
+  margin: 0.55rem 0 0;
+  color: #a4a1a0;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+
+.about-steps {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: about-step;
+}
+
+.about-steps li {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+  padding: 1rem 1.15rem 1rem 3.4rem;
+  border: 1px solid #292725;
+  border-radius: 13px;
+  background: rgba(18, 18, 20, 0.62);
+  counter-increment: about-step;
+}
+
+.about-steps li::before {
+  content: counter(about-step, decimal-leading-zero);
+  position: absolute;
+  top: 1rem;
+  left: 1.15rem;
+  color: #d4ad68;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.about-steps strong {
+  color: #f0d7a2;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.88rem;
+}
+
+.about-steps span {
+  color: #a4a1a0;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.about-note {
+  padding: 1.1rem 1.25rem;
+  border-left: 3px solid #b38a5e;
+  border-radius: 0 12px 12px 0;
+  background: #141415;
+}
+
+.about-note p {
+  margin: 0;
+  color: #b9b3a8;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.3rem;
+  margin-top: clamp(2rem, 4vw, 3rem);
+  padding-top: 1.3rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.about-links a {
+  color: #c7a46a;
+  font-family: "Manrope", system-ui, sans-serif;
+  font-size: 0.78rem;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.about-links a:hover {
+  color: #f0d7a2;
+}
+
+@media (max-width: 720px) {
+  .about-grid {
+    grid-template-columns: 1fr;
+  }
+}

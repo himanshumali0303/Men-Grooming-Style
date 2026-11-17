@@ -1,146 +1,178 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
+  CreditCard,
   LoaderCircle,
   Lock,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
+  X,
 } from "lucide-react";
 import { usePremium } from "../context/PremiumContext.jsx";
-import { FACE_SHAPE_LABELS } from "../utils/catalog.js";
 
 export default function LockedGuidePanel({
   access,
-  faceShape,
   title = "Unlock the complete barber guide",
-  description = "The full cut details, barber instructions, side and back references, and printable guide are included in this premium face-shape pack.",
+  description = "This face-shape card includes the full cut details, barber instructions, protected reference views, and printable guide.",
 }) {
-  const {
-    packs,
-    packsLoading,
-    packsError,
-    loadPacks,
-    unlockPack,
-    busyPackId,
-    paymentError,
-    successMessage,
-  } = usePremium();
-  const packsRequested = useRef(false);
+  const { unlockCard, busyCardId, paymentError, successMessage } = usePremium();
+  const [open, setOpen] = useState(true);
+  const checkoutStarted = useRef(false);
+
+  const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
-    if (
-      access?.state !== "locked" ||
-      packs.length > 0 ||
-      packsLoading ||
-      packsRequested.current
-    ) {
-      return;
-    }
-    packsRequested.current = true;
-    loadPacks();
-  }, [access?.state, packs.length, packsLoading, loadPacks]);
+    if (access?.state !== "locked") return undefined;
+    if (!open) return undefined;
 
-  const pack = useMemo(
-    () =>
-      packs.find(
-        (item) => item.id === access?.packId || item.slug === access?.packId,
-      ) || null,
-    [packs, access?.packId],
-  );
+    const previousOverflow = document.body.style.overflow;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") close();
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [access?.state, open, close]);
+
+  useEffect(() => {
+    if (checkoutStarted.current && paymentError) setOpen(true);
+  }, [paymentError]);
 
   if (access?.state !== "locked") return null;
 
-  const packShape =
-    !faceShape && Array.isArray(pack?.faceShapes) && pack.faceShapes.length === 1
-      ? pack.faceShapes[0]
-      : faceShape;
-  const shapeLabel = FACE_SHAPE_LABELS[packShape] || packShape || "";
-  const unlockLabel = shapeLabel ? `Unlock ${shapeLabel} Pack` : "Unlock Pack";
-  const busy = Boolean(busyPackId) && (!pack || busyPackId === pack.id);
+  const priceLabel = access?.price?.display;
+  const unlockLabel = priceLabel
+    ? `Pay now · ${priceLabel}`
+    : "Pay now";
+  const busy = Boolean(busyCardId) && busyCardId === access?.recommendationId;
 
-  const retryPacks = () => {
-    packsRequested.current = true;
-    loadPacks();
+  const handleUnlock = () => {
+    checkoutStarted.current = true;
+    unlockCard(
+      {
+        recommendationId: access.recommendationId,
+        type: access.styleType,
+        name: access.name,
+        price: access.price,
+      },
+      {
+        onCheckoutOpen: () => setOpen(false),
+      },
+    );
   };
 
-  return (
-    <section className="premium-lock-panel" aria-labelledby="premium-lock-title">
-      <span className="premium-lock-icon" aria-hidden="true">
-        <Lock size={22} />
-      </span>
-      <div className="premium-lock-copy">
-        <span className="premium-lock-eyebrow">
-          <Sparkles size={13} aria-hidden="true" />
-          Premium guide
-        </span>
-        <h2 id="premium-lock-title">{title}</h2>
-        <p>{description}</p>
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="premium-lock-reopen"
+        onClick={() => setOpen(true)}
+      >
+        <Lock size={15} aria-hidden="true" />
+        {priceLabel ? `Unlock this guide · ${priceLabel}` : "Unlock this guide"}
+      </button>
+    );
+  }
 
-        <div className="premium-lock-pack">
-          {packsLoading && !pack ? (
-            <span>Loading pack details...</span>
-          ) : pack ? (
-            <>
-              <span>{pack.name}</span>
-              {pack.price?.display && (
-                <strong>{pack.price.display}</strong>
-              )}
-            </>
-          ) : packsError ? (
-            <span>
-              Pack details are unavailable.{" "}
-              <button
-                type="button"
-                className="premium-lock-retry"
-                onClick={retryPacks}
-              >
-                <RefreshCw size={12} aria-hidden="true" />
-                Retry
-              </button>
+  return (
+    <div
+      className="sml-modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <div
+        className="sml-modal premium-unlock-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="premium-unlock-title"
+      >
+        <button
+          type="button"
+          className="sml-modal-close"
+          onClick={close}
+          aria-label="Close unlock dialog"
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+
+        <header className="sml-modal-head">
+          <span className="sml-modal-icon" aria-hidden="true">
+            <Lock size={20} />
+          </span>
+          <div>
+            <span className="sml-modal-eyebrow">
+              <Sparkles size={13} aria-hidden="true" />
+              Premium guide
             </span>
-          ) : (
-            <span>Premium face-shape pack</span>
-          )}
+            <h2 id="premium-unlock-title">{title}</h2>
+            <p>{description}</p>
+          </div>
+        </header>
+
+        <div className="premium-unlock-card">
+          <div>
+            <strong>{access?.name || "Premium guide"}</strong>
+            <span>
+              {access?.styleType === "beard" ? "Beard guide" : "Hairstyle guide"}
+              {access?.faceShape ? ` · ${access.faceShape} face shape` : ""}
+            </span>
+          </div>
+          <strong>{priceLabel || "Price confirmed at checkout"}</strong>
         </div>
 
         {paymentError && (
-          <p className="premium-lock-status premium-lock-status--error" role="alert">
-            <AlertCircle size={14} aria-hidden="true" />
+          <p className="sml-form-error" role="alert">
+            <AlertCircle size={15} aria-hidden="true" />
             {paymentError}
           </p>
         )}
         {successMessage && (
-          <p
-            className="premium-lock-status premium-lock-status--success"
-            role="status"
-          >
-            <Check size={14} aria-hidden="true" />
+          <p className="sml-form-success" role="status">
+            <Check size={15} aria-hidden="true" />
             {successMessage}
           </p>
         )}
 
-        <p className="premium-lock-assurance">
-          <ShieldCheck size={15} aria-hidden="true" />
-          Access is verified securely on our server after checkout.
+        <button
+          type="button"
+          className="premium-unlock-btn premium-unlock-btn--modal"
+          onClick={handleUnlock}
+          disabled={busy}
+        >
+          {busy ? (
+            <>
+              <LoaderCircle size={15} className="sml-spin" aria-hidden="true" />
+              Preparing secure checkout...
+            </>
+          ) : (
+            <>
+              <CreditCard size={16} aria-hidden="true" />
+              {unlockLabel}
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          className="premium-buy-later"
+          onClick={close}
+          disabled={busy}
+        >
+          Buy later
+        </button>
+
+        <p className="sml-modal-note">
+          <ShieldCheck size={14} aria-hidden="true" />
+          This purchase unlocks only this face-shape card. Razorpay checkout
+          opens only after the payment script and order are ready.
         </p>
       </div>
-      <button
-        type="button"
-        className="premium-unlock-btn"
-        onClick={() => unlockPack(access.packId)}
-        disabled={busy}
-      >
-        {busy ? (
-          <>
-            <LoaderCircle size={15} className="sml-spin" aria-hidden="true" />
-            Opening checkout...
-          </>
-        ) : (
-          unlockLabel
-        )}
-      </button>
-    </section>
+    </div>
   );
 }

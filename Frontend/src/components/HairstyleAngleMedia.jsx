@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Scissors } from "lucide-react";
-import { getHairstyleAngleImages } from "../data/hairstyleImages.js";
 import { resolveMediaUrl } from "../utils/catalog.js";
+import useMediaSource from "../hooks/useMediaSource.js";
 import "../styles/hairstyle-angle-media.css";
 
 const VIEWS = {
@@ -16,11 +16,12 @@ const VIEWS = {
 function AngleFrame({ view, src, name, variant }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = useMediaSource(src);
 
   useEffect(() => {
     setLoaded(false);
     setFailed(false);
-  }, [src]);
+  }, [resolvedSrc]);
 
   return (
     <div className={`hairstyle-angle-frame hairstyle-angle-frame--${variant}`}>
@@ -33,10 +34,10 @@ function AngleFrame({ view, src, name, variant }) {
         <strong>{view.label}</strong>
         <span>{view.placeholder}</span>
       </div>
-      {src && !failed && (
+      {resolvedSrc && !failed && (
         <img
           className={loaded ? "is-loaded" : ""}
-          src={src}
+          src={resolvedSrc}
           alt={`${name} ${view.placeholder.toLowerCase()}`}
           loading={variant === "card" ? "lazy" : "eager"}
           onLoad={() => setLoaded(true)}
@@ -56,11 +57,11 @@ export default function HairstyleAngleMedia({
   variant = "card",
   media = null,
 }) {
-  const manifest = getHairstyleAngleImages(faceShape, name);
+  const cardPreview = variant === "card" ? media?.preview : null;
   const images = {
-    front: resolveMediaUrl(media?.front) || manifest.front,
-    side: resolveMediaUrl(media?.side) || manifest.side,
-    back: resolveMediaUrl(media?.back) || manifest.back,
+    front: resolveMediaUrl(cardPreview || media?.front),
+    side: resolveMediaUrl(media?.side),
+    back: resolveMediaUrl(media?.back),
   };
   const views = VIEWS[variant] || VIEWS.card;
 

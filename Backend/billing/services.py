@@ -37,17 +37,36 @@ def verify_webhook_signature(raw_body, signature):
     return hmac.compare_digest(expected, signature)
 
 
-def active_entitlement(user, pack):
+def active_entitlement(user, pack, recommendation_id="", style_type=""):
     return Entitlement.objects.filter(
-        user=user, pack=pack, status=Entitlement.Status.ACTIVE
+        user=user,
+        pack=pack,
+        recommendation_id=recommendation_id,
+        style_type=style_type,
+        status=Entitlement.Status.ACTIVE,
     ).first()
 
 
-def grant_entitlement(user, pack, order=None):
+def active_card_entitlement(user, recommendation_id, style_type):
+    if not recommendation_id or not style_type:
+        return None
+    return Entitlement.objects.filter(
+        user=user,
+        recommendation_id=recommendation_id,
+        style_type=style_type,
+        status=Entitlement.Status.ACTIVE,
+    ).first()
+
+
+def grant_entitlement(
+    user, pack, order=None, recommendation_id="", style_type=""
+):
     with transaction.atomic():
         entitlement, _ = Entitlement.objects.select_for_update().get_or_create(
             user=user,
             pack=pack,
+            recommendation_id=recommendation_id,
+            style_type=style_type,
             defaults={
                 "status": Entitlement.Status.ACTIVE,
                 "source": Entitlement.Source.RAZORPAY,
@@ -68,9 +87,17 @@ def grant_entitlement(user, pack, order=None):
         return entitlement
 
 
-def create_order_for_pack(user, pack, idempotency_key=""):
-    if active_entitlement(user, pack):
-        raise Conflict("You already own this pack.")
+def create_order_for_pack(
+    user,
+    pack,
+    idempotency_key="",
+    recommendation_id="",
+    style_type="",
+):
+    recommendation_id = (recommendation_id or "")[:160]
+    style_type = (style_type or "")[:16]
+    if active_entitlement(user, pack, recommendation_id, style_type):
+        raise Conflict("You already own this guide.")
 
     existing = None
     if idempotency_key:
@@ -78,8 +105,12 @@ def create_order_for_pack(user, pack, idempotency_key=""):
             user=user, idempotency_key=idempotency_key
         ).first()
     if existing is not None:
-        if existing.pack_id != pack.id:
-            raise Conflict("This idempotency key belongs to another pack.")
+        if (
+            existing.pack_id != pack.id
+            or existing.recommendation_id != recommendation_id
+            or existing.style_type != style_type
+        ):
+            raise Conflict("This idempotency key belongs to another purchase.")
         if existing.status == PaymentOrder.Status.FAILED:
             raise Conflict("This order attempt failed. Please try again.")
         return existing, False
@@ -89,21 +120,27 @@ def create_order_for_pack(user, pack, idempotency_key=""):
     order = PaymentOrder.objects.create(
         user=user,
         pack=pack,
+        recommendation_id=recommendation_id,
+        style_type=style_type,
         amount_minor=pack.amount_minor,
         currency=pack.currency.upper(),
         razorpay_order_id=f"pending_{uuid.uuid4().hex}",
         idempotency_key=idempotency_key[:160],
     )
+    notes = {
+        "pack": pack.slug,
+        "user": str(user.id),
+    }
+    if recommendation_id:
+        notes["recommendation"] = recommendation_id
+        notes["styleType"] = style_type
     try:
         razorpay_order = client.order.create(
             {
                 "amount": order.amount_minor,
                 "currency": order.currency,
                 "receipt": str(order.id),
-                "notes": {
-                    "pack": pack.slug,
-                    "user": str(user.id),
-                },
+                "notes": notes,
             }
         )
     except ServiceUnavailable:
@@ -145,7 +182,13 @@ def mark_order_paid(order, payment_id="", metadata=None):
                     "updated_at",
                 ]
             )
-        entitlement = grant_entitlement(order.user, order.pack, order=order)
+        entitlement = grant_entitlement(
+            order.user,
+            order.pack,
+            order=order,
+            recommendation_id=order.recommendation_id,
+            style_type=order.style_type,
+        )
     return order, entitlement
 
 

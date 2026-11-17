@@ -30,6 +30,10 @@ export function normalizeFaceShape(shape) {
   const illustration = shape.illustration || shape.id;
   const recommendationSupported = shape.recommendationSupported !== false;
 
+  const backendImage = resolveMediaUrl(
+    shape.imageUrl || shape.imagePreviewUrl || "",
+  );
+
   return {
     ...shape,
     id: String(shape.id),
@@ -37,15 +41,55 @@ export function normalizeFaceShape(shape) {
     description: shape.description || "",
     illustration,
     recommendationSupported,
-    image: faceShapeImage(illustration),
+    image: backendImage || faceShapeImage(illustration),
     disabled: !recommendationSupported,
   };
 }
 
+export function mergeFaceShapeCards(shapes) {
+  const list = Array.isArray(shapes) ? shapes : [];
+  const heart = list.find((shape) => shape.id === "heart");
+  const triangle = list.find((shape) => shape.id === "triangle");
+  if (!heart || !triangle) return list;
+
+  const aliases = [
+    ...new Set([
+      ...(heart.aliases || ["heart"]),
+      ...(triangle.aliases || ["triangle"]),
+    ]),
+  ];
+  const celebrities = [...(heart.celebrities || []), ...(triangle.celebrities || [])];
+  const seenCelebrities = new Set();
+  const merged = {
+    ...heart,
+    name: "Heart / Triangle",
+    description:
+      "Heart and triangle faces place width differently across the forehead and jaw. Use the recommended styles below as a starting point.",
+    aliases,
+    celebrities: celebrities.filter((person) => {
+      const key = person.slug || person.name;
+      if (!key || seenCelebrities.has(key)) return false;
+      seenCelebrities.add(key);
+      return true;
+    }),
+    image: heart.image || triangle.image,
+    recommendationSupported: Boolean(
+      heart.recommendationSupported || triangle.recommendationSupported,
+    ),
+    disabled: !(heart.recommendationSupported || triangle.recommendationSupported),
+  };
+
+  return list
+    .filter((shape) => shape.id !== "triangle")
+    .map((shape) => (shape.id === "heart" ? merged : shape));
+}
+
 export function normalizeFaceShapes(shapes) {
-  return (Array.isArray(shapes) ? shapes : [])
-    .map(normalizeFaceShape)
-    .filter(Boolean);
+  return mergeFaceShapeCards(
+    (Array.isArray(shapes) ? shapes : [])
+      .map(normalizeFaceShape)
+      .filter(Boolean),
+  );
 }
 
 export function resolveMediaUrl(path) {
@@ -89,41 +133,35 @@ export function normalizeStyle(item) {
   };
 }
 
-export function findOwnedShapeForPack(entitlements, packId, faceShapes = []) {
-  if (!packId || !Array.isArray(faceShapes) || faceShapes.length === 0) {
-    return null;
-  }
+export function formatMaintenanceBadge(value) {
+  const level = String(value || "")
+    .trim()
+    .split(/\s+/)[0]
+    .toUpperCase();
+  return level === "MEDIUM" ? "MID" : level;
+}
 
-  const matching = (entitlements || []).filter(
+export function hasPurchasedCard(
+  entitlements,
+  recommendationId,
+  styleType,
+) {
+  if (!recommendationId || !styleType) return false;
+  return (entitlements || []).some(
     (entitlement) =>
-      entitlement.status === "active" && entitlement.packId === packId,
+      entitlement.status === "active" &&
+      entitlement.recommendationId === recommendationId &&
+      entitlement.styleType === styleType,
   );
-
-  if (matching.length === 0) return null;
-
-  const grantsAllShapes = matching.some(
-    (entitlement) =>
-      !Array.isArray(entitlement.faceShapes) ||
-      entitlement.faceShapes.length === 0,
-  );
-  if (grantsAllShapes) return faceShapes[0];
-
-  const ownedShapes = new Set(
-    matching.flatMap((entitlement) => entitlement.faceShapes || []),
-  );
-  return faceShapes.find((shape) => ownedShapes.has(shape)) || null;
 }
 
 export function entitlementAccessKey(entitlements) {
   return (entitlements || [])
     .map(
       (entitlement) =>
-        `${entitlement.status}:${entitlement.packId}:${(
-          entitlement.faceShapes || []
-        )
-          .slice()
-          .sort()
-          .join(",")}`,
+        `${entitlement.status}:${entitlement.packId}:${
+          entitlement.recommendationId || ""
+        }:${entitlement.styleType || ""}`,
     )
     .sort()
     .join("|");

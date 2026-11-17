@@ -1,6 +1,8 @@
 import React from 'react'
 import Seo from '../components/Seo.jsx'
-import { celebrityShapes } from '../data/celebrities.js'
+import { ErrorState, LoadingState } from '../components/AsyncState.jsx'
+import useCelebrities from '../hooks/useCelebrities.js'
+import { resolveMediaUrl } from '../utils/catalog.js'
 import '../styles/celebrities.css'
 
 function slugify(value) {
@@ -8,15 +10,16 @@ function slugify(value) {
 }
 
 function CelebrityCard({ celeb, shapeName }) {
+  const image = resolveMediaUrl(celeb.imageUrl || celeb.imagePreviewUrl)
   return (
     <div
       role="group"
       className="rounded-lg border border-gray-200 bg-white p-2 shadow-sm"
       aria-label={`${celeb.name}, ${shapeName} face shape`}
     >
-      {celeb.image ? (
+      {image ? (
         <img
-          src={celeb.image}
+          src={image}
           alt={`${celeb.name}, ${shapeName} face shape`}
           className="mb-2 aspect-[4/5] w-full rounded-lg border border-gray-200 bg-gray-100 object-contain"
           loading="lazy"
@@ -47,11 +50,13 @@ const CELEBRITIES_JSON_LD = {
 }
 
 export default function Celebrities() {
+  const { shapes, loading, error } = useCelebrities()
+
   return (
     <main className="celebrities-page">
       <Seo
         title="Celebrity Face Shape References | StyleMyLook"
-        description="Compare celebrity grooming references across oval, round, square, heart, diamond, oblong, and triangle face shapes."
+        description="Compare celebrity grooming references across oval, round, square, heart and triangle, diamond, and oblong face shapes."
         path="/celebrities"
         jsonLd={CELEBRITIES_JSON_LD}
       />
@@ -65,8 +70,14 @@ export default function Celebrities() {
           </p>
         </header>
 
+        {loading && shapes.length === 0 && (
+          <LoadingState label="Loading celebrity references..." />
+        )}
+        {error && shapes.length === 0 && (
+          <ErrorState message={error.message || 'Celebrity references could not be loaded.'} />
+        )}
         <div className="space-y-6">
-          {celebrityShapes.map((shape) => {
+          {shapes.map((shape) => {
             const headingId = `celebrity-shape-${slugify(shape.name)}`
 
             return (

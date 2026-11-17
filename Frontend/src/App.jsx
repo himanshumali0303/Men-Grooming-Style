@@ -15,6 +15,7 @@ import Contact from "./pages/Contact.jsx";
 import PrivacyPolicy from "./pages/PrivacyPolicy.jsx";
 import Terms from "./pages/Terms.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import AdminDashboard from "./pages/AdminDashboard.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { PremiumProvider } from "./context/PremiumContext.jsx";
 import AppDialogs from "./components/AppDialogs.jsx";
@@ -42,6 +43,8 @@ function App() {
               <Route path="face-shapes" element={<FaceShapeGuide />} />
               <Route path="celebrities" element={<Celebrities />} />
               <Route path="favorites" element={<Favorites />} />
+              <Route path="admin" element={<AdminDashboard />} />
+              <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="about" element={<About />} />
               <Route path="contact" element={<Contact />} />
               <Route path="privacy-policy" element={<PrivacyPolicy />} />
