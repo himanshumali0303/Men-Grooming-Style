@@ -7,8 +7,6 @@ import '../styles/site-chrome.css'
 
 const NAV_LINKS = [
   { to: '/', label: 'Find My Style', end: true },
-  { to: '/hairstyles', label: 'Hairstyles' },
-  { to: '/beard-styles', label: 'Beards' },
   { to: '/celebrities', label: 'Celebrities' },
   { to: '/favorites', label: 'My Guides' },
   { to: '/about', label: 'About' },
