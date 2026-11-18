@@ -1,0 +1,30 @@
+{
+  "assetRoot": "F:\\code with himanshu\\Sharan Tech\\stylemylook\\Frontend\\public\\assest",
+  "dryRun": false,
+  "startedAt": "2026-11-17T14:15:13.142916+00:00",
+  "styleMedia": {
+    "migrated": 0,
+    "skipped": 96,
+    "views": {}
+  },
+  "faceShapes": {
+    "migrated": 0,
+    "skipped": 6,
+    "missing": [
+      "triangle"
+    ]
+  },
+  "celebrities": {
+    "migrated": 0,
+    "skipped": 28,
+    "missing": []
+  },
+  "siteAssets": {
+    "migrated": 0,
+    "skipped": 29
+  },
+  "unresolved": [],
+  "unclaimed": [],
+  "finishedAt": "2026-11-17T14:15:38.252697+00:00",
+  "totalIndexedImages": 281
+}
