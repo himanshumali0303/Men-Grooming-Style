@@ -10,11 +10,11 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         '/api': {
-          target: env.VITE_API_PROXY_TARGET || 'https://men-grooming-style.onrender.com',
+          target: env.VITE_API_PROXY_TARGET || 'https://men-grooming-style-1.onrender.com',
           changeOrigin: true,
         },
         '/media': {
-          target: env.VITE_API_PROXY_TARGET || 'https://men-grooming-style.onrender.com',
+          target: env.VITE_API_PROXY_TARGET || 'https://men-grooming-style-1.onrender.com',
           changeOrigin: true,
         },
       },
