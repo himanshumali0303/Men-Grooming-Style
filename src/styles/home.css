@@ -1,0 +1,126 @@
+@import './layout.css';
+
+.hero {
+  width: min(100% - 2rem, var(--maxw));
+  margin: clamp(1.5rem, 4vw, 3rem) auto 0;
+  display: grid;
+  gap: var(--space-7);
+  position: relative;
+  border: 1px solid var(--color-border);
+}
+
+.hero-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.hero-media {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  aspect-ratio: 4 / 5;
+}
+
+.hero-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at top, transparent, rgba(37, 38, 34, 0.4));
+}
+
+.hero-heading {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(3.2rem, 7vw, 5rem);
+  line-height: 1.02;
+  margin: 0;
+  letter-spacing: -0.02em;
+  color: var(--color-surface);
+}
+
+.hero-text {
+  color: rgba(247, 245, 240, 0.8);
+  max-width: 42rem;
+  font-size: clamp(1rem, 1rem + 0.25vw, 1.08rem);
+}
+
+.section {
+  width: min(100% - 2rem, var(--maxw));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: clamp(2.5rem, 7vw, 5rem) 0;
+}
+
+.section-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.feature-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-soft);
+}
+
+.feature-card h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 2vw, 2.1rem);
+}
+
+.feature-card p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 980px) {
+  .hero {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: center;
+  }
+
+  .hero-content {
+    grid-column: 1 / 7;
+  }
+
+  .hero-media {
+    grid-column: 8 / -1;
+  }
+
+  .hero-media img {
+    aspect-ratio: 3 / 4;
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

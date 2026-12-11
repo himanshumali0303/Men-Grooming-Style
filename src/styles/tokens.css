@@ -1,0 +1,192 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+:root {
+  color-scheme: light;
+
+  --color-background: #F7F5F0;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #EEE9DF;
+  --color-charcoal: #252622;
+  --color-charcoal-soft: #383932;
+  --color-bronze: #A9825B;
+  --color-bronze-hover: #8D6A46;
+  --color-sand: #E8DDCA;
+  --color-border: #DED8CC;
+  --color-text-muted: #77766F;
+  --color-success: #42634E;
+  --color-danger: #A4483F;
+
+  --gradient-hero: linear-gradient(135deg, #252622 0%, #383932 60%, #514335 100%);
+  --gradient-bronze: linear-gradient(135deg, #8D6A46 0%, #A9825B 55%, #C2A27B 100%);
+
+  --font-heading: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-label: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --radius-sm: 10px;
+  --radius: 12px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+
+  --shadow-soft: 0 40px 80px -60px rgba(37, 38, 34, 0.25);
+  --shadow-card: 0 30px 60px -50px rgba(169, 130, 91, 0.18);
+
+  --maxw: 78rem;
+  --nav-h: 84px;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 7rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(0.98rem, 0.96rem + 0.2vw, 1.02rem);
+  line-height: 1.8;
+  color: var(--color-charcoal);
+  background: var(--color-background);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(169, 130, 91, 0.5);
+  border-radius: var(--radius-sm);
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  z-index: -999;
+}
+
+.skip-link:focus {
+  left: var(--space-4);
+  top: var(--space-4);
+  width: auto;
+  height: auto;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  z-index: 999;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+.container {
+  width: min(100% - 2rem, var(--maxw));
+  margin: 0 auto;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.72rem;
+  font-family: var(--font-label);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.section-heading {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(2.2rem, 4vw, 3rem);
+  line-height: 1.08;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.section-subheading {
+  margin-top: var(--space-4);
+  color: var(--color-text-muted);
+  max-width: 52rem;
+  font-size: clamp(0.98rem, 0.96rem + 0.25vw, 1.02rem);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  padding: 0.9rem 2.1rem;
+  font-weight: 600;
+  font-family: var(--font-heading);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.btn-primary {
+  background: var(--gradient-bronze);
+  color: #f7f5f0;
+  border: 1px solid rgba(194, 162, 123, 0.9);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-card);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--color-charcoal);
+  border-color: var(--color-border);
+}
+
+.btn-ghost:hover {
+  background: rgba(232, 221, 202, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

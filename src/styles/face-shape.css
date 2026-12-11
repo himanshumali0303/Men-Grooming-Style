@@ -1,0 +1,64 @@
+@import '../styles/tokens.css';
+
+.face-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.face-card {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: var(--space-4);
+  align-items: center;
+  text-align: left;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--forme-border);
+  background: var(--forme-white);
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.face-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-soft);
+}
+
+.face-card-active {
+  border-color: rgba(119, 125, 97, 0.9);
+  box-shadow: var(--shadow-focus);
+}
+
+.face-card-illustration {
+  width: 72px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--forme-charcoal);
+}
+
+.face-card-body h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.face-card-body p {
+  margin: var(--space-2) 0 0;
+  color: var(--forme-text-secondary);
+}
+
+@media (min-width: 720px) {
+  .face-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1080px) {
+  .face-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

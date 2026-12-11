@@ -1,0 +1,111 @@
+
+MY CHANGEABLE INPUTS – EDIT ONLY THESE VALUES
+
+FACE SHAPE: [Diamond]
+
+BEARD STYLE: [Heavy Stubble]
+
+BEARD COLOUR: [Natural Black]
+
+BEARD DENSITY: [Natural Medium Density]
+
+BEARD LENGTH: [Short – Professionally Groomed]
+
+OUTPUT: Two-view professional male beard reference sheet (Front View + Exact 90-Degree Side View).
+
+IMPORTANT: The above inputs are the ONLY variables that should change between generations.
+
+Use the selected FACE SHAPE to determine the appropriate outer facial silhouette.
+
+Use the selected BEARD STYLE to generate the exact requested beard design.
+
+Use the selected BEARD COLOUR, DENSITY and LENGTH to control the beard's appearance.
+
+All other instructions in this master prompt are permanently locked and must remain unchanged.
+
+Do not substitute, reinterpret or combine the selected beard style with another beard style.
+
+Generate exactly ONE final image for the selected combination.
+
+IMPORTANT: The uploaded original image is the MASTER REFERENCE not only for identity and appearance but also for camera distance, framing, head scale and complete upper-body visibility. Do not zoom, crop, enlarge or reframe the mannequin under any circumstances. Preserve the original wider composition in both final panels.
+
+13. CRITICAL FULL-FRAME COMPOSITION LOCK – NO CROPPING OR ZOOMING (NEW ADDITION)
+
+THIS IS ONE OF THE MOST IMPORTANT REQUIREMENTS. FOLLOW IT STRICTLY.
+
+The final generated image MUST preserve the complete framing and visible body composition of my ORIGINAL UPLOADED REFERENCE IMAGE.
+
+The original reference image must be treated as the absolute framing and camera-distance reference.
+
+STRICT FRAMING REQUIREMENTS:
+
+Do NOT zoom in on the face or head.
+Do NOT create a close-up portrait.
+Do NOT crop the top of the head, hair, forehead, chin, neck, shoulders or upper chest.
+Do NOT enlarge the mannequin to fill the available canvas.
+Do NOT use a face-focused composition.
+Do NOT reduce the visible upper-body area.
+Do NOT change the original camera distance or perspective.
+Do NOT cut off any important part of the mannequin's head or upper body.
+
+COMPLETE HEAD AND UPPER-BODY VISIBILITY:
+
+Both panels MUST show the mannequin with generous and consistent framing.
+
+FRONT VIEW – TOP PANEL:
+
+Show the entire head, including all hair and the complete hairstyle.
+Show the complete face from forehead to chin.
+Show the entire neck.
+Show both shoulders completely, as far as visible in the original reference composition.
+Show the upper chest and collarbone area.
+Maintain the same head-to-body scale as the original reference image.
+Preserve sufficient visible space around the head and shoulders.
+
+SIDE VIEW – BOTTOM PANEL:
+
+Show the entire head and complete hairstyle.
+Show the complete 90-degree side profile, including the nose, lips, chin and beard.
+Show the entire visible neck.
+Show the shoulder and upper-chest area.
+Maintain the same camera distance and body scale as the front view.
+Do NOT crop the back of the head, hair, chin or visible upper body.
+
+ORIGINAL IMAGE SCALE AND CAMERA DISTANCE LOCK:
+
+The mannequin must NOT appear larger or closer to the camera than in the original reference image.
+
+Maintain the original reference's overall visual proportions, head size, neck size, shoulder width and upper-body visibility.
+
+The final image should look like the original mannequin image professionally transformed into a two-panel beard reference sheet, NOT like two newly generated close-up portraits.
+
+CANVAS FITTING – ABSOLUTE REQUIREMENT:
+
+Fit the complete composition inside the canvas.
+Use a FIT-TO-CANVAS approach rather than a FILL-AND-CROP approach.
+If additional canvas space is needed, adjust the available background space instead of cropping the mannequin.
+Preserve the portrait 3:4 aspect ratio.
+Maintain two equally sized horizontal panels.
+Keep a clean horizontal divider between the panels.
+Never sacrifice head, shoulders or chest visibility to fit the composition.
+
+FINAL VISUAL VERIFICATION BEFORE GENERATION:
+
+Before producing the final image, verify that:
+
+The complete hairstyle is visible in both panels.
+The entire face is visible without cropping.
+The neck is clearly visible.
+Both shoulders are sufficiently visible in the front panel.
+The upper chest and collarbone area are visible.
+The side profile includes sufficient neck, shoulder and upper-chest visibility.
+Neither panel looks excessively zoomed in.
+Both panels maintain consistent camera distance and mannequin proportions.
+
+If the composition cannot fit naturally, reduce the mannequin's overall scale slightly and preserve the original body framing. NEVER crop the mannequin to fill the canvas.
+
+ULTIMATE ADDITIONAL PRIORITY:
+
+ORIGINAL REFERENCE IMAGE FRAMING + COMPLETE HEAD VISIBILITY + FULL NECK + BOTH SHOULDERS + VISIBLE UPPER CHEST.
+
+The final result MUST preserve the original reference image's wider upper-body presentation. Beard generation must NEVER take priority over correct framing and complete mannequin visibility.
